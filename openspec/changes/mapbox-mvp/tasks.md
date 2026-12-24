@@ -2,7 +2,7 @@
 
 ## 1. Feasibility spike
 
-- [ ] 1.1 Build a throwaway foreground service of type `location` and verify on an Android 14+ device or emulator that `adb shell am start-foreground-service` can start it while the app was never in the foreground; if blocked, verify the fallbacks from design.md (deviceidle temp allowlist, then `specialUse`) and record the chosen approach in design.md
+- [ ] 1.1 Build a throwaway foreground service of type `location` that reads extras and verify on an Android 14+ device or emulator that `adb shell am start-foreground-service ... --ed srcLat .. --ed srcLng ..` can start it and deliver the extras while the app was never in the foreground; if blocked, verify the fallbacks from design.md (deviceidle temp allowlist, then `specialUse`) and record the chosen approach in design.md
 
 ## 2. Build setup and shared foundations
 
@@ -16,8 +16,8 @@
 ## 3. Routing API and saved simulations (`:data:routing:api`, `:data:simulations`)
 
 - [ ] 3.1 Add `TravelMode`, `Route`, `RoutingError` and the `RoutingRepository` interface to `:data:routing:api` with KDoc, and verify the module compiles
-- [ ] 3.2 Add `SimulationDefinition`, `RepeatMode` and `SpeedMultiplier` (steps 0.25x to 16x) to `:data:simulations`, and verify unit tests cover the faster and slower steps and their bounds
-- [ ] 3.3 Implement the Room database (`SimulationEntity`, `WaypointEntity`, unique normalized name, cascade delete) with an internal local data source and `SimulationRepository` (save, rename, duplicate with a unique copy name, delete, find by id or name ignoring case, observe ordered by last modified), and verify repository unit tests cover name uniqueness ignoring case and whitespace, blank names, and the naming of duplicates
+- [ ] 3.2 Add `SimulationDefinition` (optional target, waypoints only with a target), `RepeatMode` and `SpeedMultiplier` (steps 0.25x to 16x) to `:data:simulations`, and verify unit tests cover the faster and slower steps and their bounds and the rejection of waypoints without a target
+- [ ] 3.3 Implement the Room database (`SimulationEntity` with nullable target, `WaypointEntity`, unique normalized name, cascade delete) with an internal local data source and `SimulationRepository` (save, rename, duplicate with a unique copy name, delete, find by id or name ignoring case, observe ordered by last modified), and verify repository unit tests cover name uniqueness ignoring case and whitespace, blank names, the naming of duplicates, and round-tripping a static location
 
 ## 4. Settings and setup data (`:data:settings`, `:data:setup`)
 
@@ -31,8 +31,8 @@
 ## 6. Simulation engine and session (`:core:simulation`)
 
 - [ ] 6.1 Implement the route math (cumulative distance table, position and bearing interpolation, reversal) and verify unit tests cover interpolation within and at segment boundaries, bearings, and zero-length segments
-- [ ] 6.2 Implement `SimulationEngine` with an injected `TimeSource`, the 1 s tick, driving speeds per segment with the average-speed fallback, walking at 5 km/h, multiplier changes without jumps, pause and resume, holding the destination, loop and back-and-forth, and verify each route-simulation spec scenario with `runTest` unit tests
-- [ ] 6.3 Implement `SimulationSession` (route computed at start with typed failures, single active session where starting replaces the running one, publishing through `MockLocationRepository`, stop on `MockPermissionMissing`, `StateFlow<SimulationState>`), and verify unit tests cover replacing a running simulation, a start failing on a routing error, and stopping on a lost mock permission
+- [ ] 6.2 Implement `SimulationEngine` with an injected `TimeSource`, the 1 s tick, driving speeds per segment with the average-speed fallback, walking at 5 km/h, multiplier changes without jumps, pause and resume, holding the destination, loop and back-and-forth, and the stationary mode for static locations (speed 0, speed commands not applicable), and verify each route-simulation spec scenario with `runTest` unit tests
+- [ ] 6.3 Implement `SimulationSession` (route computed at start only when a target is set, typed failures, last-failure record, single active session where starting replaces the running one, publishing through `MockLocationRepository`, stop on `MockPermissionMissing`, `StateFlow<SimulationState>`), and verify unit tests cover replacing a running simulation, a static location starting without a routing call, a start failing on a routing error, and stopping on a lost mock permission
 
 ## 7. Map API and Mapbox implementations
 
@@ -54,15 +54,15 @@
 
 ## 10. Map editor (`:feature:editor`)
 
-- [ ] 10.1 Implement the editor ViewModel (in-memory draft, long-press actions, waypoint limit from `maxPoints`, waypoint removal, travel mode, debounced route recomputation, typed routing error messages, multiplier and repeat mode, save with name validation, unsaved-changes detection, start from the draft), and verify unit tests cover each route-planning scenario
-- [ ] 10.2 Implement the editor screen with `MapContent`, the current-location control, the route summary (distance and duration), the playback controls, and the save and discard dialogs, with its `NavKey` (optional simulation id) and entry registration, and verify a Compose UI instrumented test of the unsaved-changes dialog using a fake `MapContent`
+- [ ] 10.1 Implement the editor ViewModel (in-memory draft, the long-press sequence source, target, then previous target to waypoint, point limit from `maxPoints`, marker removal with the promotion rules from design.md, static-location state, travel mode, debounced route recomputation, typed routing error messages, multiplier and repeat mode, save with name validation, unsaved-changes detection, start from the draft), and verify unit tests cover each route-planning scenario
+- [ ] 10.2 Implement the editor screen with `MapContent`, the current-location control, the route summary (distance and duration) or static-location hint, the playback controls hidden for static locations, and the save and discard dialogs, with its `NavKey` (optional simulation id) and entry registration, and verify a Compose UI instrumented test of the unsaved-changes dialog using a fake `MapContent`
 
 ## 11. Foreground service, notification, and ADB (`:feature:remote-control`)
 
-- [ ] 11.1 Implement `SimulationForegroundService` (type `location`, internal vs. automation start, setup check, stop-after-simulation in internal mode, idle in automation mode, immediate stop when the interface is disabled, cleanup in `onDestroy`) using the approach chosen in 1.1, and verify on a device that both start paths behave as specified
-- [ ] 11.2 Implement the notification (name, state, multiplier, pause or resume, slower, faster, stop, close in idle, tap opens the app, updates at most once per second) and verify on a device that each action changes the simulation
-- [ ] 11.3 Implement `ControlReceiver` (all commands, explicit component, result codes and texts from design.md, parameter validation, saved simulation lookup, toggle check, `FlavorCommandHandler` map with `goAsync`) and the Mapbox `SET_TOKEN` handler in `:app/src/mapbox`, and verify unit tests cover each command's success and rejection paths
-- [ ] 11.4 Write `docs/adb.md` with the service start, every command with its parameters, an example, and the result codes, link it from the README, and verify every documented command on a device with `am broadcast` printing the documented result
+- [ ] 11.1 Implement `SimulationForegroundService` (type `location`, internal hosting vs. external start with interface check, setup check, extras parsing for saved simulations by name or id, source/target coordinates and source-only static locations, replacement on repeated starts, stop when the session ends, error notification and last-failure recording, cleanup in `onDestroy`) using the approach chosen in 1.1, and verify unit tests for extras parsing and on a device that each start path behaves as specified
+- [ ] 11.2 Implement the ongoing notification (name, state, multiplier, pause or resume, slower, faster, stop; only stop for a static location; tap opens the app; updates at most once per second) and verify on a device that each action changes the simulation
+- [ ] 11.3 Implement `ControlReceiver` (stop, pause, resume, faster, slower, status with last failure, explicit component, result codes and texts from design.md, not-applicable handling for static locations, toggle check, `FlavorCommandHandler` map with `goAsync`) and the Mapbox `SET_TOKEN` handler in `:app/src/mapbox`, and verify unit tests cover each command's success and rejection paths
+- [ ] 11.4 Write `docs/adb.md` with every way to start a simulation through the service (saved by name or id, source and target, source only, overrides), every broadcast command with its parameters, an example, and the result codes, link it from the README, and verify every documented invocation on a device
 
 ## 12. Settings (`:feature:settings`)
 
@@ -70,6 +70,6 @@
 
 ## 13. Integration checks
 
-- [ ] 13.1 On a device without Google Play Services (for example an AOSP emulator image), complete onboarding, create and save a driving and a walking simulation, run each, and verify another app receives the mocked positions, that faster, slower, and pause work from the notification, and that stopping restores real locations
-- [ ] 13.2 Run the automation flow from `docs/adb.md` end to end (start the service via ADB with the app never opened, set the token, start a saved simulation by name and an ad-hoc one, status, stop, shutdown) and verify each result matches the documentation
+- [ ] 13.1 On a device without Google Play Services (for example an AOSP emulator image), complete onboarding, create and save a driving simulation, a walking simulation, and a static location, run each, and verify another app receives the mocked positions, that faster, slower, and pause work from the notification, and that stopping restores real locations
+- [ ] 13.2 Run the automation flow from `docs/adb.md` end to end with the app never opened (set the token, start a saved simulation by name, start with source and target, start with a single coordinate, replace a running simulation, status, stop, and a failing start with an unknown name) and verify each result matches the documentation
 - [ ] 13.3 Run `gradlew.bat test lintRelease jacocoAggregatedReportRelease` and verify all pass, then confirm with `gradlew.bat :app:dependencies --configuration mapboxReleaseRuntimeClasspath` that no `com.google.android.gms` artifact is present
