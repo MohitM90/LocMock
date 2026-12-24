@@ -1,0 +1,75 @@
+# Tasks
+
+## 1. Feasibility spike
+
+- [ ] 1.1 Build a throwaway foreground service of type `location` and verify on an Android 14+ device or emulator that `adb shell am start-foreground-service` can start it while the app was never in the foreground; if blocked, verify the fallbacks from design.md (deviceidle temp allowlist, then `specialUse`) and record the chosen approach in design.md
+
+## 2. Build setup and shared foundations
+
+- [ ] 2.1 Add the `provider` flavor dimension with a `mapbox` flavor (`applicationIdSuffix = ".mapbox"`, flavor app name, `PROVIDER` BuildConfig field) to the application convention plugin and verify `gradlew.bat :app:assembleMapboxDebug` produces `LocMock-mapboxDebug-*.apk`
+- [ ] 2.2 Create the modules from design.md decision 1 (`:feature:*`, `:core:simulation`, `:core:map:api`, `:core:map:mapbox`, `:data:*`), wire the Mapbox modules into `:app` via `mapboxImplementation` and the shared ones via `implementation`, and verify `gradlew.bat assembleDebug` succeeds
+- [ ] 2.3 Add the Mapbox Maven repository restricted to `com.mapbox.*` groups and the Mapbox Maps SDK (with Compose extension), Room, Navigation 3 (runtime, UI, ViewModel decorator), Lifecycle service and Splashscreen to `libs.versions.toml`, and verify the build resolves them without credentials
+- [ ] 2.4 Rework the network client in `:core:common` (remove browser headers and the cookie jar, no HTTP cache, debug-only `BASIC` logging with `access_token`, `key` and `token` redacted, connect/read/call timeouts with an 8 s call timeout), adjust `RetrofitModuleTest` and remove `CookieJarTest`, and verify `gradlew.bat :core:common:test` passes including a test that a logged URL contains no token
+- [ ] 2.5 Add `GeoPoint` to `:core:common` (`geo` package) with KDoc and verify unit tests cover coordinate range validation
+- [ ] 2.6 Update AGENTS.md (module table, architecture section: `:feature:*`/`:core:*`/`:data:*`, API and implementation split, models owned by their modules, flavors only in `:app`, Navigation 3), add the MIT `LICENSE`, and add a README section on flavors and the Mapbox token requirement; verify `gradlew.bat :app:licenseMapboxReleaseReport` still runs
+
+## 3. Routing API and saved simulations (`:data:routing:api`, `:data:simulations`)
+
+- [ ] 3.1 Add `TravelMode`, `Route`, `RoutingError` and the `RoutingRepository` interface to `:data:routing:api` with KDoc, and verify the module compiles
+- [ ] 3.2 Add `SimulationDefinition`, `RepeatMode` and `SpeedMultiplier` (steps 0.25x to 16x) to `:data:simulations`, and verify unit tests cover the faster and slower steps and their bounds
+- [ ] 3.3 Implement the Room database (`SimulationEntity`, `WaypointEntity`, unique normalized name, cascade delete) with an internal local data source and `SimulationRepository` (save, rename, duplicate with a unique copy name, delete, find by id or name ignoring case, observe ordered by last modified), and verify repository unit tests cover name uniqueness ignoring case and whitespace, blank names, and the naming of duplicates
+
+## 4. Settings and setup data (`:data:settings`, `:data:setup`)
+
+- [ ] 4.1 Implement `SettingsRepository` on DataStore with the ADB interface toggle defaulting to enabled, and verify a unit test for the default and the toggle
+- [ ] 4.2 Implement `SetupRepository` with internal data sources for the common checks (precise location, notifications on API 33+, mock location app op, developer options) combined with the multibound `SetupRequirement` set, and verify unit tests cover complete, revoked, empty-flavor-set, and missing-flavor-requirement states
+
+## 5. Mock location injection (`:data:mock-location`)
+
+- [ ] 5.1 Implement the internal `MockLocationDataSource` (stale provider removal, `gps` and `network` plus `fused` where supported, complete `Location` fields, removal on stop, `SecurityException` mapped to `MockPermissionMissing`) and `MockLocationRepository`, and verify unit tests with a mocked `LocationManager` cover add, publish, cleanup, and the permission failure
+
+## 6. Simulation engine and session (`:core:simulation`)
+
+- [ ] 6.1 Implement the route math (cumulative distance table, position and bearing interpolation, reversal) and verify unit tests cover interpolation within and at segment boundaries, bearings, and zero-length segments
+- [ ] 6.2 Implement `SimulationEngine` with an injected `TimeSource`, the 1 s tick, driving speeds per segment with the average-speed fallback, walking at 5 km/h, multiplier changes without jumps, pause and resume, holding the destination, loop and back-and-forth, and verify each route-simulation spec scenario with `runTest` unit tests
+- [ ] 6.3 Implement `SimulationSession` (route computed at start with typed failures, single active session where starting replaces the running one, publishing through `MockLocationRepository`, stop on `MockPermissionMissing`, `StateFlow<SimulationState>`), and verify unit tests cover replacing a running simulation, a start failing on a routing error, and stopping on a lost mock permission
+
+## 7. Map API and Mapbox implementations
+
+- [ ] 7.1 Add the `MapContent` contract with its marker, polyline, position and camera models to `:core:map:api` with KDoc, and verify the module compiles
+- [ ] 7.2 Implement `:data:mapbox-token` (DataStore storage, `pk.` prefix check, validation through `tokens/v2`, `MapboxOptions.accessToken` kept in sync) and exclude the token file in `backup_rules.xml` and `data_extraction_rules.xml`, and verify unit tests cover `sk.` and malformed rejection, valid, invalid, and network-error outcomes
+- [ ] 7.3 Implement the Mapbox `RoutingRepository` in `:data:routing:mapbox` (driving and walking profiles, polyline6, speed annotations, mapping to `Route` and typed errors, `maxPoints = 25`), and verify unit tests with recorded JSON fixtures cover success, missing speed annotations, `NoRoute`, `401`, and network errors
+- [ ] 7.4 Implement the Mapbox `MapContent` in `:core:map:mapbox` (markers, route line, simulated position, long-press and marker tap events, camera fit, visible logo and attribution), and verify manually on a device that markers, the route, and the attribution render
+- [ ] 7.5 Implement `:feature:mapbox-setup` (token onboarding screen with a link to the Mapbox account and paste support, settings section with masked token, replace, and remove, with their ViewModels), and verify ViewModel unit tests plus a Compose UI instrumented test of the token onboarding using a fake repository
+
+## 8. App shell, navigation, and common onboarding
+
+- [ ] 8.1 Implement `:feature:onboarding` (precise location with a permanently-denied fallback to app settings, notifications on API 33+, developer options guidance, mock location app selection with re-check on resume) with its `NavKey`s and entry registration, and verify ViewModel unit tests plus a Compose UI instrumented test of step progression
+- [ ] 8.2 Implement the Navigation 3 shell in `:app` (back stack, entry registration of all features with navigation callbacks, ViewModel entry decorator, splash-screen start-up gate building the initial back stack from `SetupRepository`), and verify on a device that a revoked permission, mock location app, or token leads back to the right step
+- [ ] 8.3 Implement the flavor wiring in `:app/src/mapbox` (`SetupRequirement`, onboarding entry, `FlavorSettingsSection`, `RoutingRepository` and `MapContent` bindings; the `FlavorCommandHandler` follows in 11.3), and verify `gradlew.bat :app:assembleMapboxDebug` succeeds and onboarding shows the token step after the common steps
+
+## 9. Simulation list (`:feature:simulations`)
+
+- [ ] 9.1 Implement the list screen and ViewModel (empty state, ordering, running indicator, create, open, start from the list, rename, duplicate, delete with confirmation) with its `NavKey` and entry registration, and verify ViewModel unit tests for each action and a Compose UI instrumented test of the empty state and delete confirmation
+
+## 10. Map editor (`:feature:editor`)
+
+- [ ] 10.1 Implement the editor ViewModel (in-memory draft, long-press actions, waypoint limit from `maxPoints`, waypoint removal, travel mode, debounced route recomputation, typed routing error messages, multiplier and repeat mode, save with name validation, unsaved-changes detection, start from the draft), and verify unit tests cover each route-planning scenario
+- [ ] 10.2 Implement the editor screen with `MapContent`, the current-location control, the route summary (distance and duration), the playback controls, and the save and discard dialogs, with its `NavKey` (optional simulation id) and entry registration, and verify a Compose UI instrumented test of the unsaved-changes dialog using a fake `MapContent`
+
+## 11. Foreground service, notification, and ADB (`:feature:remote-control`)
+
+- [ ] 11.1 Implement `SimulationForegroundService` (type `location`, internal vs. automation start, setup check, stop-after-simulation in internal mode, idle in automation mode, immediate stop when the interface is disabled, cleanup in `onDestroy`) using the approach chosen in 1.1, and verify on a device that both start paths behave as specified
+- [ ] 11.2 Implement the notification (name, state, multiplier, pause or resume, slower, faster, stop, close in idle, tap opens the app, updates at most once per second) and verify on a device that each action changes the simulation
+- [ ] 11.3 Implement `ControlReceiver` (all commands, explicit component, result codes and texts from design.md, parameter validation, saved simulation lookup, toggle check, `FlavorCommandHandler` map with `goAsync`) and the Mapbox `SET_TOKEN` handler in `:app/src/mapbox`, and verify unit tests cover each command's success and rejection paths
+- [ ] 11.4 Write `docs/adb.md` with the service start, every command with its parameters, an example, and the result codes, link it from the README, and verify every documented command on a device with `am broadcast` printing the documented result
+
+## 12. Settings (`:feature:settings`)
+
+- [ ] 12.1 Implement the settings screen with the ADB interface toggle and the optional `FlavorSettingsSection`, with its `NavKey` and entry registration, and verify a ViewModel unit test for the toggle and manually that disabling it rejects ADB commands and that the Mapbox token section appears
+
+## 13. Integration checks
+
+- [ ] 13.1 On a device without Google Play Services (for example an AOSP emulator image), complete onboarding, create and save a driving and a walking simulation, run each, and verify another app receives the mocked positions, that faster, slower, and pause work from the notification, and that stopping restores real locations
+- [ ] 13.2 Run the automation flow from `docs/adb.md` end to end (start the service via ADB with the app never opened, set the token, start a saved simulation by name and an ad-hoc one, status, stop, shutdown) and verify each result matches the documentation
+- [ ] 13.3 Run `gradlew.bat test lintRelease jacocoAggregatedReportRelease` and verify all pass, then confirm with `gradlew.bat :app:dependencies --configuration mapboxReleaseRuntimeClasspath` that no `com.google.android.gms` artifact is present
