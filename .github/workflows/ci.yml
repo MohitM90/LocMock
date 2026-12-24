@@ -43,6 +43,12 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
+    # Configure repository secrets under Settings > Secrets and variables > Actions:
+    # - KEYSTORE_BASE64: Base64-encoded release keystore. From the project root on
+    #   Windows, copy it with:
+    #   [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\release.jks")) | Set-Clipboard
+    # - KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD: values from keystore.properties.
+    # Keep the original keystore and passwords backed up securely; Base64 is not encryption.
     env:
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
     steps:
