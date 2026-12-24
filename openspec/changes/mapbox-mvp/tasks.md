@@ -2,7 +2,7 @@
 
 ## 1. Feasibility spike
 
-- [ ] 1.1 Build a throwaway foreground service of type `location` that reads extras and verify on an Android 14+ device or emulator that `adb shell am start-foreground-service ... --ed srcLat .. --ed srcLng ..` can start it and deliver the extras while the app was never in the foreground; if blocked, verify the fallbacks from design.md (deviceidle temp allowlist, then `specialUse`) and record the chosen approach in design.md
+- [x] 1.1 Build a throwaway foreground service of type `location` that reads extras and verify on an Android 14+ device or emulator that `adb shell am start-foreground-service ... --ed srcLat .. --ed srcLng ..` can start it and deliver the extras while the app was never in the foreground; if blocked, verify the fallbacks from design.md (deviceidle temp allowlist, then `specialUse`) and record the chosen approach in design.md
 
 ## 2. Build setup and shared foundations
 
