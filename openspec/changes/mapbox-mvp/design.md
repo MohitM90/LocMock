@@ -164,6 +164,10 @@ Models live in the module that owns the concept; there is no shared model module
 ### 10. Foreground service, notification, and ADB (`:feature:remote-control`)
 
 - **`SimulationForegroundService`:** a `LifecycleService` with `foregroundServiceType="location"`, exported so the shell can start it. The class name avoids confusion with domain services. It runs only while a simulation is active.
+- **Background start from ADB (spike result, task 1.1):** the service type stays `location`; neither fallback is needed. Verified on an API 37 emulator with a fresh install that was never opened:
+  - `am start-foreground-service` from the shell is allowed (`SYSTEM_ALLOW_LISTED`), and `startForeground(..., FOREGROUND_SERVICE_TYPE_LOCATION)` succeeds. The process even gets the while-in-use location capability.
+  - The extras arrive, including on a repeated start while the service is running.
+  - The precondition is that a location permission is granted (`FOREGROUND_SERVICE_LOCATION` plus `ACCESS_FINE_LOCATION` or `ACCESS_COARSE_LOCATION`). Without one, `startForeground` throws a `SecurityException`. The service therefore catches it, records it as a setup-incomplete failure, posts the error notification as a regular notification, and calls `stopSelf()`. Stopping that way caused no "did not call startForeground" crash or ANR.
 - **Start paths:** every start calls `startForeground` first (Android requires it after `startForegroundService`) and then:
   - *Internal* (from the app): action `ACTION_HOST_INTERNAL`, sent from within the app process. The UI has already passed the definition, including unsaved drafts with waypoints, to `SimulationSession.start(...)`; the service only hosts the running session.
   - *External* (from ADB): any other intent. The service checks the ADB interface switch, then `SetupRepository`, then parses the extras and resolves a saved simulation through `SimulationRepository`. Finally it calls `SimulationSession.start(...)`.
@@ -211,7 +215,7 @@ adb shell am broadcast -n de.mohit.locmock.mapbox/de.mohit.locmock.feature.remot
 
 ## Risks / Trade-offs
 
-- **[Android may block a background start of a `location` foreground service from ADB]** Android's restrictions on while-in-use permissions could reject `startForeground` when the app was never in the foreground. → The first implementation task is a spike on an Android 14+ device. Fallbacks, in order: `adb shell cmd deviceidle tempwhitelist <pkg>` before the start; switching the service type to `specialUse` for external starts. Mock location injection itself does not require the `location` type.
+- **[Android may block a background start of a `location` foreground service from ADB]** Android's restrictions on while-in-use permissions could reject `startForeground` when the app was never in the foreground. → The first implementation task is a spike on an Android 14+ device. Fallbacks, in order: `adb shell cmd deviceidle tempwhitelist <pkg>` before the start; switching the service type to `specialUse` for external starts. Mock location injection itself does not require the `location` type. *Resolved by the spike (task 1.1):* the start is allowed while a location permission is granted, so the `location` type is kept (see decision 10).
 - **[Any installed app can send ADB broadcasts]** The receiver must be exported for the shell. → The settings toggle lets users disable it; the risk is documented. Commands can only influence the mocked location, which already requires the user to opt in to LocMock as the mock location app.
 - **[Routes can differ between runs because they are not stored]** → Accepted. The alternative is storing Mapbox results, which the user ruled out.
 - **[Some apps ignore test providers or detect mock locations]** For example, apps that check `Location.isMock()` or use the Play Services fused provider on GMS devices. → Out of scope for the Mapbox flavor. The Google flavor will add fused provider mock mode later.
