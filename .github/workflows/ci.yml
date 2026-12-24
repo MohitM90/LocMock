@@ -1,0 +1,218 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      build-debug:
+        description: Additionally build the debug APK
+        type: boolean
+        default: false
+      # The run-* inputs are ignored on main: all checks always run there.
+      run-unit-tests:
+        description: Run unit tests (ignored on main)
+        type: boolean
+        default: true
+      run-lint:
+        description: Run Android Lint (ignored on main)
+        type: boolean
+        default: true
+      run-sonarqube:
+        description: Run SonarQube scan (ignored on main)
+        type: boolean
+        default: true
+      run-dependency-check:
+        description: Run OWASP dependency check (ignored on main)
+        type: boolean
+        default: true
+      run-license-report:
+        description: Create license report (ignored on main)
+        type: boolean
+        default: true
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-build-env
+
+      # Secrets are not available for pull requests from forks, so the release build is skipped there.
+      - name: Check release signing
+        if: env.KEYSTORE_BASE64 == ''
+        run: echo "::warning::KEYSTORE_BASE64 secret is not available, skipping the release build."
+
+      - name: Set up release signing
+        if: env.KEYSTORE_BASE64 != ''
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > release.jks
+          {
+            echo "storeFile=release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+
+      - name: Build release APK
+        if: env.KEYSTORE_BASE64 != ''
+        run: ./gradlew :app:assembleRelease
+
+      - name: Remove signing files
+        if: always()
+        run: rm -f release.jks keystore.properties
+
+      - name: Build debug APK
+        if: github.event_name == 'workflow_dispatch' && inputs.build-debug
+        run: ./gradlew :app:assembleDebug
+
+      # APKs are uploaded unzipped, one per step (archive: false supports only a single file).
+      # The file name is the artifact name.
+      - name: Upload release APK
+        if: env.KEYSTORE_BASE64 != ''
+        uses: actions/upload-artifact@v7
+        with:
+          path: app/build/outputs/apk/release/*.apk
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload debug APK
+        if: github.event_name == 'workflow_dispatch' && inputs.build-debug
+        uses: actions/upload-artifact@v7
+        with:
+          path: app/build/outputs/apk/debug/*.apk
+          archive: false
+          if-no-files-found: error
+
+  # Unit tests, lint and the SonarQube scan run in one job, so the scan reuses the compiled
+  # sources and reports instead of building everything again on a fresh runner.
+  quality:
+    name: Unit tests, lint & SonarQube
+    if: >-
+      github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
+      || inputs.run-unit-tests || inputs.run-lint || inputs.run-sonarqube
+    runs-on: ubuntu-latest
+    env:
+      RUN_UNIT_TESTS: ${{ github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' || inputs.run-unit-tests }}
+      RUN_LINT: ${{ github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' || inputs.run-lint }}
+      # Secrets are not available for pull requests from forks.
+      RUN_SONARQUBE: >-
+        ${{ (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' || inputs.run-sonarqube)
+        && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # Full history for SCM blame and new code detection of SonarQube
+
+      - uses: ./.github/actions/setup-build-env
+
+      # Runs the release unit tests of all Android modules and the tests of the JVM modules.
+      - name: Run unit tests and create coverage report
+        id: unit-tests
+        if: env.RUN_UNIT_TESTS == 'true'
+        run: ./gradlew jacocoAggregatedReportRelease
+
+      - name: Upload test reports
+        if: ${{ !cancelled() && env.RUN_UNIT_TESTS == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-reports
+          path: '**/build/reports/tests/'
+          if-no-files-found: warn
+
+      - name: Upload coverage report
+        if: steps.unit-tests.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: build/reports/jacoco/jacocoAggregatedReportRelease/
+          if-no-files-found: error
+
+      # Also runs if the unit tests failed, so both results are visible in one run.
+      - name: Run Android Lint
+        if: ${{ !cancelled() && env.RUN_LINT == 'true' }}
+        run: ./gradlew lintRelease
+
+      - name: Upload lint reports
+        if: ${{ !cancelled() && env.RUN_LINT == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: lint-reports
+          path: '**/build/reports/lint-results-release.*'
+          if-no-files-found: warn
+
+      # Skipped if unit tests or lint failed. Reports of the previous steps are up to date and
+      # not created again; deselected ones are created here, because the scan depends on them.
+      - name: Run SonarQube analysis
+        if: success() && env.RUN_SONARQUBE == 'true'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: ./gradlew compileReleaseUnitTestSources testClasses sonar
+  dependency-check:
+    name: OWASP dependency check
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' || inputs.run-dependency-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-build-env
+
+      - name: Get current date
+        id: date
+        run: echo "date=$(date +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
+      # Caches the vulnerability database, so only the changes since the last run are downloaded.
+      - name: Cache dependency-check data
+        uses: actions/cache@v6
+        with:
+          path: ~/.gradle/dependency-check-data
+          key: dependency-check-data-${{ runner.os }}-${{ steps.date.outputs.date }}
+          restore-keys: dependency-check-data-${{ runner.os }}-
+
+      - name: Run dependency check
+        run: ./gradlew dependencyCheckAggregate --no-parallel
+
+      # Uploaded unzipped, so it can be viewed in the browser. The file name is the artifact name.
+      - name: Upload dependency check report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/reports/dependency-check/dependency-check-report.html
+          archive: false
+          if-no-files-found: warn
+
+  license-report:
+    name: License report
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' || inputs.run-license-report
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-build-env
+
+      - name: Create license report
+        run: ./gradlew :app:licenseReleaseReport
+
+      # Uploaded unzipped, so it can be viewed in the browser. The file name is the artifact name.
+      - name: Upload license report
+        uses: actions/upload-artifact@v7
+        with:
+          path: app/build/reports/licenses/licenseReleaseReport.html
+          archive: false
+          if-no-files-found: error

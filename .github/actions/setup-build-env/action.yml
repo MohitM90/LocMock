@@ -1,0 +1,14 @@
+name: Setup build environment
+description: Sets up the JDK and Gradle (incl. wrapper validation and Gradle User Home caching).
+
+runs:
+  using: composite
+  steps:
+    - name: Set up JDK
+      uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: '25'
+
+    - name: Set up Gradle
+      uses: gradle/actions/setup-gradle@v6
