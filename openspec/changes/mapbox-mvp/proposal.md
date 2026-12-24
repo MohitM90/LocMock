@@ -9,10 +9,10 @@ Developers testing location-aware apps need a reliable way to fake the device lo
 - Add a common onboarding flow (all flavors) that guides the user through granting location and notification permissions and selecting LocMock as the mock location app in the developer options, plus a setup check on every app start.
 - Add a flavor-specific setup step contract; the `mapbox` flavor uses it to collect, validate, and persist the user's own Mapbox public access token (no token is bundled with the build).
 - Add a simulation list screen where the user creates, opens, starts, renames, duplicates, and deletes saved simulations. Only user input is persisted; nothing returned by Mapbox APIs is stored.
-- Add a map screen (Mapbox Maps SDK) for placing the source, target, and waypoints, choosing driving or walking, and previewing the route computed by the Mapbox Directions API.
+- Add a map screen (Mapbox Maps SDK) for placing the source, target, and waypoints by long-pressing, choosing driving or walking, and previewing the route computed by the Mapbox Directions API. A simulation with only a source is a static location: the device is mocked at that point without movement.
 - Add a simulation engine that moves a mocked position along the route with realistic speeds, a speed multiplier, pause/resume, and loop or back-and-forth modes. The simulation never ends by itself; at the destination it holds the final position until it is stopped.
 - Add mock location injection through Android test providers that works without Google Play Services.
-- Add a foreground service hosting the simulation, controllable through notification actions and an ADB broadcast interface (enabled by default, can be disabled in the settings). The service can be started via ADB without opening the UI, for automation.
+- Add a foreground service hosting the simulation, controllable through notification actions and an ADB broadcast interface (enabled by default, can be disabled in the settings). The service runs only while a simulation is active; for automation it can be started via ADB without opening the UI, with a saved simulation or coordinates as parameters.
 - Introduce a `mapbox` product flavor with its own application ID suffix so future flavors (Google Maps, OSM) can be installed side by side.
 - Add an MIT license.
 

@@ -28,11 +28,15 @@ Each published mock location SHALL include latitude, longitude, horizontal accur
 - **THEN** the location has a time, elapsed real time, and accuracy set, and speed and bearing values that match the simulation
 
 ### Requirement: Continuous publishing while stationary
-The system SHALL keep publishing the current position at least once per second while the simulation is paused or holding the destination, so the mock location does not go stale.
+The system SHALL keep publishing the current position at least once per second while the simulation is paused, holding the destination, or holding a static location, so the mock location does not go stale.
 
 #### Scenario: Holding the destination
 - **WHEN** the simulation holds the destination
 - **THEN** a fresh mock location at the destination is published at least once per second
+
+#### Scenario: Static location
+- **WHEN** a static location is active
+- **THEN** a fresh mock location at the source is published at least once per second
 
 ### Requirement: Cleanup on stop
 When a simulation is stopped, the system SHALL remove its mock providers so the device returns to real location data.

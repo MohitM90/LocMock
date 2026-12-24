@@ -82,7 +82,7 @@ Models live in the module that owns the concept; there is no shared model module
 |---|---|---|
 | `GeoPoint` | `:core:common` (`geo` package) | A platform-independent primitive used by every layer. Any higher owner would create a dependency cycle. |
 | `TravelMode`, `Route`, `RoutingError`, `RoutingRepository` | `:data:routing:api` | `Route` is a polyline plus a speed in m/s for each segment, the total distance, and the duration. Errors are typed (`NoRoute`, `Network`, `Unauthorized`, `Provider`). The repository also exposes `maxPoints`. |
-| `SimulationDefinition`, `RepeatMode`, `SpeedMultiplier`, `SimulationRepository` | `:data:simulations` | A definition has an optional id: `null` for unsaved and ad-hoc simulations. `:data:simulations` depends on `:data:routing:api` only for `TravelMode`. |
+| `SimulationDefinition`, `RepeatMode`, `SpeedMultiplier`, `SimulationRepository` | `:data:simulations` | A definition has an optional id (`null` for unsaved and ad-hoc simulations), a source, and an optional target. Waypoints require a target; without a target the definition is a static location. `:data:simulations` depends on `:data:routing:api` only for `TravelMode`. |
 | `SetupState`, `SetupRequirement`, `SetupRepository` | `:data:setup` | `SetupRequirement` is the extension point: each flavor contributes requirements through a Hilt `@Multibinds` set, which is empty for flavors without setup. |
 | `SimulationState`, `SimulationSession` | `:core:simulation` | |
 | `MapContent`, markers, camera | `:core:map:api` | |
@@ -133,7 +133,7 @@ Models live in the module that owns the concept; there is no shared model module
 
 ### 7. Persistence
 
-- **`:data:simulations` (Room):** a `SimulationEntity` table with id, name, normalized name (unique index), source and target latitude/longitude, travel mode, speed multiplier, repeat mode, and timestamps for creation and last modification. A `WaypointEntity` table holds simulationId, position, latitude, and longitude, with cascading delete. No route data is stored.
+- **`:data:simulations` (Room):** a `SimulationEntity` table with id, name, normalized name (unique index), source latitude/longitude, nullable target latitude/longitude, travel mode, speed multiplier, repeat mode, and timestamps for creation and last modification. A `WaypointEntity` table holds simulationId, position, latitude, and longitude, with cascading delete. No route data is stored.
 - **`:data:settings` (DataStore):** the ADB interface switch, enabled by default.
 - **Separate data per flavor:** each flavor has its own application ID, so each has its own database. Saved simulations are not shared across flavors.
 
@@ -145,11 +145,13 @@ Models live in the module that owns the concept; there is no shared model module
   - back-and-forth reverses the direction and the bearing.
 - `SimulationEngine` runs a tick loop in a coroutine on the injected `@DefaultDispatcher` with a 1 s period. Each tick it advances `distance += segmentSpeed * multiplier * elapsed`, where `elapsed` is measured with an injected monotonic `TimeSource`, so ticks that arrive late do not slow the simulation down.
 - `SimulationSession` is a domain service and `@Singleton`, justified because a single simulation session exists for the whole process. It:
-  - computes the route through `RoutingRepository`;
+  - computes the route through `RoutingRepository` when the definition has a target;
   - drives the engine;
   - publishes positions through `MockLocationRepository`;
   - exposes `StateFlow<SimulationState>`;
   - stops the running simulation before starting a new one.
+- **Static locations:** a definition without a target skips routing. The engine emits the source every tick with speed 0 and no bearing, in state `Stationary`. Pause, resume, faster and slower return a `NotApplicable` result.
+- The session keeps the last start failure in memory for the `STATUS` command.
 - Multiplier steps: `[0.25, 0.5, 1, 2, 4, 8, 16]`.
 
 ### 9. Mock injection (`:data:mock-location`)
@@ -161,35 +163,46 @@ Models live in the module that owns the concept; there is no shared model module
 
 ### 10. Foreground service, notification, and ADB (`:feature:remote-control`)
 
-- **`SimulationForegroundService`:** a `LifecycleService` with `foregroundServiceType="location"`, exported so the shell can start it. The class name avoids confusion with domain services.
-  - Starts by the app use an internal action, `ACTION_RUN_INTERNAL`, plus a check that the start came from within the app process. Any other start counts as an *external* start (automation mode).
-  - An external start while the ADB interface is disabled calls `startForeground` and then `stopSelf` immediately, because Android requires `startForeground` after `startForegroundService`.
-  - In internal mode the service stops after the simulation stops. In automation mode it stays idle until `SHUTDOWN` or the notification's close action.
-  - The mock providers are removed in `onDestroy`.
-- **Notification:** a `NotificationCompat` notification with `PendingIntent` actions to the service. It is updated from the session's `StateFlow`, at most once per second.
-- **`ControlReceiver`:** exported, no permission, with an explicit component. Actions are `<applicationId>.action.START|STOP|PAUSE|RESUME|FASTER|SLOWER|STATUS|SHUTDOWN`; other actions are looked up in the `FlavorCommandHandler` map. It answers with `setResultCode` and `setResultData`, which `am broadcast` prints:
-  - `-1` (`RESULT_OK`): success or accepted
+- **`SimulationForegroundService`:** a `LifecycleService` with `foregroundServiceType="location"`, exported so the shell can start it. The class name avoids confusion with domain services. It runs only while a simulation is active.
+- **Start paths:** every start calls `startForeground` first (Android requires it after `startForegroundService`) and then:
+  - *Internal* (from the app): action `ACTION_HOST_INTERNAL`, sent from within the app process. The UI has already passed the definition, including unsaved drafts with waypoints, to `SimulationSession.start(...)`; the service only hosts the running session.
+  - *External* (from ADB): any other intent. The service checks the ADB interface switch, then `SetupRepository`, then parses the extras and resolves a saved simulation through `SimulationRepository`. Finally it calls `SimulationSession.start(...)`.
+  - Extras: `--es simulation <name>` or `--el id <id>`, or `--ed srcLat --ed srcLng` with optional `--ed dstLat --ed dstLng --es mode driving|walking`; optional `--ef multiplier` and `--es repeat none|loop|back_and_forth`. Source coordinates alone start a static location.
+- **While running:** `onStartCommand` handles repeated starts; a new external start replaces the running simulation through the session.
+- **Stopping:** the service observes `SimulationSession.state` and calls `stopSelf` when the session returns to idle or fails. The mock providers are removed in `onDestroy`.
+- **Failures:** a failure (interface disabled, setup incomplete, not found, invalid parameters, routing failed, mock permission missing) is logged and stored as the session's last failure. Except when the interface is disabled, it is also posted as a separate, dismissible error notification. Then the service stops.
+- **Notification:** a `NotificationCompat` ongoing notification with `PendingIntent` actions to the service: pause or resume, slower, faster, and stop, or only stop for a static location. It is updated from the session's `StateFlow`, at most once per second.
+- **`ControlReceiver`:** exported, no permission, with an explicit component. Actions are `<applicationId>.action.STOP|PAUSE|RESUME|FASTER|SLOWER|STATUS`; other actions are looked up in the `FlavorCommandHandler` map. It answers with `setResultCode` and `setResultData`, which `am broadcast` prints:
+  - `-1` (`RESULT_OK`): success
   - `1`: interface disabled
-  - `2`: service not running
+  - `2`: no simulation running
   - `3`: setup incomplete
   - `4`: invalid parameters
   - `5`: not found
-  - `6`: failed, for synchronous failures such as an invalid token
-- Whether the service is running is read from `SimulationSession`. If the receiver's process was just created to deliver the broadcast, the service cannot be running.
-- Flavor commands run under `goAsync()` so `SET_TOKEN` can finish its validation before the result is returned. That validation is bounded by the 8 s call timeout. `START` does not wait for the route (spec: asynchronous start).
-- `START` extras: `--es simulation <name>` or `--el id <id>`, or `--ed srcLat --ed srcLng --ed dstLat --ed dstLng --es mode driving|walking`; optional `--ef multiplier` and `--es repeat none|loop|back_and_forth`. A saved simulation is resolved through `SimulationRepository` before calling `SimulationSession`.
-- The commands are documented in a new `docs/adb.md`, linked from the README.
+  - `6`: failed or not applicable, for example a speed command on a static location or an invalid token
+- Whether a simulation is active is read from `SimulationSession`. If the receiver's process was just created to deliver the broadcast, no simulation can be active.
+- Flavor commands run under `goAsync()` so `SET_TOKEN` can finish its validation before the result is returned. That validation is bounded by the 8 s call timeout.
+- The service start and the commands are documented in a new `docs/adb.md`, linked from the README.
 
 Example:
 ```
-adb shell am start-foreground-service -n de.mohit.locmock.mapbox/de.mohit.locmock.feature.remotecontrol.SimulationForegroundService
+adb shell am start-foreground-service -n de.mohit.locmock.mapbox/de.mohit.locmock.feature.remotecontrol.SimulationForegroundService \
+    --es simulation "Commute"
+adb shell am start-foreground-service -n de.mohit.locmock.mapbox/de.mohit.locmock.feature.remotecontrol.SimulationForegroundService \
+    --ed srcLat 52.52 --ed srcLng 13.405
 adb shell am broadcast -n de.mohit.locmock.mapbox/de.mohit.locmock.feature.remotecontrol.ControlReceiver \
-    -a de.mohit.locmock.mapbox.action.START --es simulation "Commute"
+    -a de.mohit.locmock.mapbox.action.FASTER
 ```
 
 ### 11. Editor state
 
-The editor ViewModel keeps the draft `SimulationDefinition` and the computed `Route` in memory only. Changes are debounced by 300 ms before routing is requested again.
+- The editor ViewModel keeps the draft `SimulationDefinition` and the computed `Route` in memory only. Changes are debounced by 300 ms before routing is requested again.
+- **Long-press sequence:** the first press sets the source, the second the target, and every further press appends the previous target to the waypoints and sets the new target. A press is ignored once source, waypoints and target together reach `RoutingRepository.maxPoints`.
+- **Removing a point by tapping its marker:**
+  - removing a waypoint closes the gap;
+  - removing the target promotes the last waypoint to target, or with none, leaves a static location;
+  - removing the source promotes the first waypoint, or with none, the target.
+- These rules are pure functions on the draft, so they can be unit-tested without the map.
 
 ### 12. Documentation and license
 
@@ -198,7 +211,7 @@ The editor ViewModel keeps the draft `SimulationDefinition` and the computed `Ro
 
 ## Risks / Trade-offs
 
-- **[Android may block a background start of a `location` foreground service from ADB]** Android's restrictions on while-in-use permissions could reject `startForeground` when the app was never in the foreground. → The first implementation task is a spike on an Android 14+ device. Fallbacks, in order: `adb shell cmd deviceidle tempwhitelist <pkg>` before the start; switching the service type to `specialUse` for automation mode. Mock location injection itself does not require the `location` type.
+- **[Android may block a background start of a `location` foreground service from ADB]** Android's restrictions on while-in-use permissions could reject `startForeground` when the app was never in the foreground. → The first implementation task is a spike on an Android 14+ device. Fallbacks, in order: `adb shell cmd deviceidle tempwhitelist <pkg>` before the start; switching the service type to `specialUse` for external starts. Mock location injection itself does not require the `location` type.
 - **[Any installed app can send ADB broadcasts]** The receiver must be exported for the shell. → The settings toggle lets users disable it; the risk is documented. Commands can only influence the mocked location, which already requires the user to opt in to LocMock as the mock location app.
 - **[Routes can differ between runs because they are not stored]** → Accepted. The alternative is storing Mapbox results, which the user ruled out.
 - **[Some apps ignore test providers or detect mock locations]** For example, apps that check `Location.isMock()` or use the Play Services fused provider on GMS devices. → Out of scope for the Mapbox flavor. The Google flavor will add fused provider mock mode later.

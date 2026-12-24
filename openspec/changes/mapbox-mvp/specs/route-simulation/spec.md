@@ -14,11 +14,22 @@ At most one simulation SHALL be active at a time. Starting a simulation while an
 - **THEN** the active simulation is stopped and the new one starts
 
 ### Requirement: Route computed at start
-Starting a simulation SHALL compute its route before movement begins. If the route cannot be computed, the simulation SHALL NOT start and the failure reason SHALL be reported.
+Starting a simulation that has a target SHALL compute its route before movement begins. If the route cannot be computed, the simulation SHALL NOT start and the failure reason SHALL be reported.
 
 #### Scenario: Route computation fails at start
-- **WHEN** a simulation is started without network access
+- **WHEN** a simulation with a target is started without network access
 - **THEN** the simulation does not start and the reported state names the network failure
+
+### Requirement: Static location
+A simulation without a target SHALL hold its source without computing a route, producing a position at least once per second with a speed of zero. Pause, resume, faster, and slower SHALL NOT apply to it.
+
+#### Scenario: Starting a static location
+- **WHEN** a simulation with only a source is started, even without network access
+- **THEN** positions at the source are produced with a speed of zero and the state is stationary
+
+#### Scenario: Speed control on a static location
+- **WHEN** faster, slower, pause, or resume is requested for a static location
+- **THEN** the request is rejected as not applicable and the simulation is unchanged
 
 ### Requirement: Position updates
 While a simulation is active, the system SHALL produce a new simulated position at least once per second, including the coordinates, the direction of travel, and the current speed.
@@ -96,7 +107,7 @@ The simulation SHALL end only when it is stopped explicitly or the app process e
 - **THEN** the simulation ends and no further positions are produced
 
 ### Requirement: Observable simulation state
-The system SHALL expose the simulation state (idle, preparing, running, paused, destination reached, or failed with a reason) together with the current multiplier, repeat mode, simulated position, and the name of the running simulation if it is saved.
+The system SHALL expose the simulation state (idle, preparing, running, paused, stationary, destination reached, or failed with a reason) together with the current multiplier, repeat mode, simulated position, and the name of the running simulation if it is saved.
 
 #### Scenario: Observing state
 - **WHEN** a running simulation is paused

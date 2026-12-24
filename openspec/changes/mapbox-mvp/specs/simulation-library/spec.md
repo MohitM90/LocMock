@@ -7,11 +7,15 @@ Lets users save simulation scenarios and replay them repeatedly, from the app or
 ## ADDED Requirements
 
 ### Requirement: Saved simulation content
-A saved simulation SHALL consist of a name, a source, a target, an ordered list of zero or more waypoints, a travel mode (driving or walking), a speed multiplier, and a repeat mode (none, loop, or back-and-forth).
+A saved simulation SHALL consist of a name, a source, an optional target, an ordered list of zero or more waypoints, a travel mode (driving or walking), a speed multiplier, and a repeat mode (none, loop, or back-and-forth). Waypoints SHALL only exist when a target is set. A simulation without a target is a static location.
 
 #### Scenario: Saving a simulation
 - **WHEN** the user saves a simulation in the editor
 - **THEN** all of these values are stored and restored unchanged when the simulation is opened again
+
+#### Scenario: Saving a static location
+- **WHEN** the user saves a simulation with only a source set
+- **THEN** it is stored as a static location and restored without a target
 
 ### Requirement: Only user input persisted
 The system SHALL persist only user-entered simulation data and SHALL NOT persist any data returned by a Mapbox API, including route geometry, speeds, durations, and distances.
@@ -66,6 +70,10 @@ The list screen SHALL let the user start a saved simulation directly without ope
 #### Scenario: Starting from the list
 - **WHEN** the user starts a saved simulation from the list
 - **THEN** the system computes its route and starts the simulation with its saved speed multiplier and repeat mode
+
+#### Scenario: Starting a static location from the list
+- **WHEN** the user starts a saved static location from the list
+- **THEN** the device location is mocked at its source without computing a route
 
 #### Scenario: Route cannot be computed
 - **WHEN** starting from the list fails because the route cannot be computed
