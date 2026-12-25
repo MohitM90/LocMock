@@ -329,6 +329,39 @@ class SimulationRepositoryTest {
     }
 
     @Test
+    suspend fun `duplicate chooses another name when the copy name is taken concurrently`() {
+        // Prepare
+        coEvery { localDataSourceMock.findById(3L) } returns stored(id = 3L, name = "Commute")
+        coEvery { localDataSourceMock.findIdByNormalizedName("commute (copy)") } returnsMany listOf(null, null, 4L)
+        coEvery { localDataSourceMock.findIdByNormalizedName("commute (copy 2)") } returns null
+        coEvery { localDataSourceMock.insert(match { it.name == "Commute (Copy)" }, any()) } throws
+            SimulationError.DuplicateName("Commute (Copy)")
+        coEvery { localDataSourceMock.insert(match { it.name == "Commute (Copy 2)" }, any()) } returns 6L
+
+        // Act
+        val result = sut.duplicate(3L)
+
+        // Assert
+        assertEquals("Commute (Copy 2)", result.getOrThrow().name)
+        assertEquals(6L, result.getOrThrow().id)
+    }
+
+    @Test
+    suspend fun `duplicate gives up after repeatedly losing the race for the copy name`() {
+        // Prepare
+        coEvery { localDataSourceMock.findById(3L) } returns stored(id = 3L, name = "Commute")
+        coEvery { localDataSourceMock.findIdByNormalizedName(any()) } returns null
+        coEvery { localDataSourceMock.insert(any(), any()) } throws SimulationError.DuplicateName("Commute (Copy)")
+
+        // Act
+        val result = sut.duplicate(3L)
+
+        // Assert
+        assertInstanceOf(SimulationError.DuplicateName::class.java, result.exceptionOrNull())
+        coVerify(exactly = 3) { localDataSourceMock.insert(any(), any()) }
+    }
+
+    @Test
     suspend fun `duplicate fails with NotFound for an unknown simulation`() {
         // Prepare
         coEvery { localDataSourceMock.findById(9L) } returns null

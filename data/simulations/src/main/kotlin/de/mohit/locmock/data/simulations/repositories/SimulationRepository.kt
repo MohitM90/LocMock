@@ -105,16 +105,25 @@ class SimulationRepository @Inject internal constructor(
      * Saves a copy of the simulation with [id] under a new unique name derived from its name:
      * `"<name> (Copy)"`, or `"<name> (Copy <n>)"` with the lowest free `n` starting at 2.
      *
+     * If a concurrent change takes the chosen name before the copy is stored, a new name is chosen,
+     * up to [MAX_DUPLICATE_ATTEMPTS] times.
+     *
      * @param id The ID of the simulation to duplicate.
-     * @return The saved copy, or a failure with [SimulationError.NotFound].
+     * @return The saved copy, or a failure with [SimulationError.NotFound], or with
+     * [SimulationError.DuplicateName] if every attempt lost the race for its name.
      */
     suspend fun duplicate(id: Long): Result<SimulationDefinition> {
         val original = runCatchingLogged {
             localDataSource.findById(id)?.toDefinition() ?: throw SimulationError.NotFound(id)
         }.getOrElse { return Result.failure(it) }
-        val copyName = runCatchingLogged { copyNameFor(original.name.orEmpty()) }
-            .getOrElse { return Result.failure(it) }
-        return save(original.copy(id = null, name = copyName))
+        var attempt = 1
+        var result = saveCopy(original)
+        while (result.exceptionOrNull() is SimulationError.DuplicateName && attempt < MAX_DUPLICATE_ATTEMPTS) {
+            Logger.d { "Copy name was taken concurrently, choosing another one" }
+            attempt++
+            result = saveCopy(original)
+        }
+        return result
     }
 
     /**
@@ -137,6 +146,12 @@ class SimulationRepository @Inject internal constructor(
     private suspend fun ensureNameAvailable(name: String, normalizedName: String, ownId: Long?) {
         val existingId = localDataSource.findIdByNormalizedName(normalizedName)
         if (existingId != null && existingId != ownId) throw SimulationError.DuplicateName(name)
+    }
+
+    private suspend fun saveCopy(original: SimulationDefinition): Result<SimulationDefinition> {
+        val copyName = runCatchingLogged { copyNameFor(original.name.orEmpty()) }
+            .getOrElse { return Result.failure(it) }
+        return save(original.copy(id = null, name = copyName))
     }
 
     private suspend fun copyNameFor(name: String): String {
@@ -212,6 +227,7 @@ class SimulationRepository @Inject internal constructor(
     }
 
     private companion object {
+        const val MAX_DUPLICATE_ATTEMPTS = 3
         const val COPY_SUFFIX = "Copy"
         const val FIRST_NUMBERED_COPY = 2
 
