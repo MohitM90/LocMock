@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <suppress>
+        <notes><![CDATA[
+        False positive. The NVD entry matches the vendor-wide CPE cpe:2.3:a:jetbrains:kotlin:* against every
+        Kotlin artifact before 2.4.20, but CVE-2026-53914 is an unsafe deserialization of build cache metadata
+        in the Kotlin compiler toolchain. These runtime libraries contain no build cache code
+        (kotlin-stdlib-jdk7/jdk8 are empty since Kotlin 1.8). They come transitively with outdated versions
+        from the Mapbox Maps SDK (kotlin-parcelize-runtime 1.7.20 and kotlin-android-extensions-runtime 1.7.20)
+        and from kotlin-stdlib, which pins kotlin-stdlib-jdk7/jdk8 to 1.8.0.
+        Re-check when the Mapbox Maps SDK is updated.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.jetbrains\.kotlin/(kotlin-parcelize-runtime|kotlin-android-extensions-runtime|kotlin-stdlib-jdk7|kotlin-stdlib-jdk8)@.*$</packageUrl>
+        <cve>CVE-2026-53914</cve>
+    </suppress>
+</suppressions>

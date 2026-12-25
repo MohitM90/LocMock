@@ -5,6 +5,9 @@ plugins {
 
 android {
     namespace = "de.mohit.locmock.core.ui"
+    buildFeatures {
+        compose = true
+    }
 }
 
 dependencies {

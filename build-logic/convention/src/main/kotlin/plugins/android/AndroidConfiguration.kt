@@ -103,7 +103,6 @@ private fun Project.configureAndroid() {
         }
 
         buildFeatures.apply {
-            compose = true
             buildConfig = true
         }
     }
