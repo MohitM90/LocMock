@@ -93,7 +93,7 @@ Models live in the module that owns the concept; there is no shared model module
 | `TravelMode`, `Route`, `RoutingError`, `RoutingRepository` | `:data:routing:api` | `Route` is a polyline plus a speed in m/s for each segment, the total distance, and the duration. Errors are typed (`NoRoute`, `Network`, `Unauthorized`, `Provider`). The repository also exposes `maxPoints`. |
 | `SimulationDefinition`, `RepeatMode`, `SpeedMultiplier`, `SimulationRepository` | `:data:simulations` | A definition has an optional id (`null` for unsaved and ad-hoc simulations), a source, and an optional target. Waypoints require a target; without a target the definition is a static location. `:data:simulations` depends on `:data:routing:api` only for `TravelMode`. |
 | `SetupState`, `SetupRequirement`, `SetupRepository` | `:data:setup` | `SetupRequirement` is the extension point: each provider app contributes requirements through a Hilt `@Multibinds` set, which is empty for provider apps without setup. |
-| `SimulationState`, `SimulationSession` | `:core:simulation` | |
+| `SimulationState`, `SimulationService` | `:core:simulation` | |
 | `MapContent`, markers, camera | `:core:map:api` | |
 | `ProviderCommandHandler` | `:feature:remote-control` | Extension point for provider-specific ADB commands (multibound map from action to handler). |
 | `ProviderSettingsSection` | `:feature:settings` | Extension point for a composable settings section (optional binding). |
@@ -154,7 +154,7 @@ Models live in the module that owns the concept; there is no shared model module
   - `positionAt(distance)` interpolates the coordinates and the bearing;
   - back-and-forth reverses the direction and the bearing.
 - `SimulationEngine` runs a tick loop in a coroutine on the injected `@DefaultDispatcher` with a 1 s period. Each tick it advances `distance += segmentSpeed * multiplier * elapsed`, where `elapsed` is measured with an injected monotonic `TimeSource`, so ticks that arrive late do not slow the simulation down.
-- `SimulationSession` is a domain service and `@Singleton`, justified because a single simulation session exists for the whole process. It:
+- `SimulationService` is a domain service and `@Singleton`, justified because a single simulation session exists for the whole process. It:
   - computes the route through `RoutingRepository` when the definition has a target;
   - drives the engine;
   - publishes positions through `MockLocationRepository`;
@@ -179,11 +179,11 @@ Models live in the module that owns the concept; there is no shared model module
   - The extras arrive, including on a repeated start while the service is running.
   - The precondition is that a location permission is granted (`FOREGROUND_SERVICE_LOCATION` plus `ACCESS_FINE_LOCATION` or `ACCESS_COARSE_LOCATION`). Without one, `startForeground` throws a `SecurityException`. The service therefore catches it, records it as a setup-incomplete failure, posts the error notification as a regular notification, and calls `stopSelf()`. Stopping that way caused no "did not call startForeground" crash or ANR.
 - **Start paths:** every start calls `startForeground` first (Android requires it after `startForegroundService`) and then:
-  - *Internal* (from the app): action `ACTION_HOST_INTERNAL`, sent from within the app process. The UI has already passed the definition, including unsaved drafts with waypoints, to `SimulationSession.start(...)`; the service only hosts the running session.
-  - *External* (from ADB): any other intent. The service checks the ADB interface switch, then `SetupRepository`, then parses the extras and resolves a saved simulation through `SimulationRepository`. Finally it calls `SimulationSession.start(...)`.
+  - *Internal* (from the app): action `ACTION_HOST_INTERNAL`, sent from within the app process. The UI has already passed the definition, including unsaved drafts with waypoints, to `SimulationService.start(...)`; the service only hosts the running session.
+  - *External* (from ADB): any other intent. The service checks the ADB interface switch, then `SetupRepository`, then parses the extras and resolves a saved simulation through `SimulationRepository`. Finally it calls `SimulationService.start(...)`.
   - Extras: `--es simulation <name>` or `--el id <id>`, or `--ed srcLat --ed srcLng` with optional `--ed dstLat --ed dstLng --es mode driving|walking`; optional `--ef multiplier` and `--es repeat none|loop|back_and_forth`. Source coordinates alone start a static location.
 - **While running:** `onStartCommand` handles repeated starts; a new external start replaces the running simulation through the session.
-- **Stopping:** the service observes `SimulationSession.state` and calls `stopSelf` when the session returns to idle or fails. The mock providers are removed in `onDestroy`.
+- **Stopping:** the service observes `SimulationService.state` and calls `stopSelf` when the session returns to idle or fails. The mock providers are removed in `onDestroy`.
 - **Failures:** a failure (interface disabled, setup incomplete, not found, invalid parameters, routing failed, mock permission missing) is logged and stored as the session's last failure. Except when the interface is disabled, it is also posted as a separate, dismissible error notification. Then the service stops.
 - **Notification:** a `NotificationCompat` ongoing notification with `PendingIntent` actions to the service: pause or resume, slower, faster, and stop, or only stop for a static location. It is updated from the session's `StateFlow`, at most once per second.
 - **`ControlReceiver`:** exported, no permission, with an explicit component. Actions are `<applicationId>.action.STOP|PAUSE|RESUME|FASTER|SLOWER|STATUS`; other actions are looked up in the `ProviderCommandHandler` map. It answers with `setResultCode` and `setResultData`, which `am broadcast` prints:
@@ -194,7 +194,7 @@ Models live in the module that owns the concept; there is no shared model module
   - `4`: invalid parameters
   - `5`: not found
   - `6`: failed or not applicable, for example a speed command on a static location or an invalid token
-- Whether a simulation is active is read from `SimulationSession`. If the receiver's process was just created to deliver the broadcast, no simulation can be active.
+- Whether a simulation is active is read from `SimulationService`. If the receiver's process was just created to deliver the broadcast, no simulation can be active.
 - Provider commands run under `goAsync()` so `SET_TOKEN` can finish its validation before the result is returned. That validation is bounded by the 8 s call timeout.
 - The service start and the commands are documented in a new `docs/adb.md`, linked from the README.
 
