@@ -30,9 +30,9 @@
 
 ## 6. Simulation engine and session (`:core:simulation`)
 
-- [ ] 6.1 Implement the route math (cumulative distance table, position and bearing interpolation, reversal) and verify unit tests cover interpolation within and at segment boundaries, bearings, and zero-length segments
-- [ ] 6.2 Implement `SimulationEngine` with an injected `TimeSource`, the 1 s tick, driving speeds per segment with the average-speed fallback, walking at 5 km/h, multiplier changes without jumps, pause and resume, holding the destination, loop and back-and-forth, and the stationary mode for static locations (speed 0, speed commands not applicable), and verify each route-simulation spec scenario with `runTest` unit tests
-- [ ] 6.3 Implement `SimulationSession` (route computed at start only when a target is set, typed failures, last-failure record, single active session where starting replaces the running one, publishing through `MockLocationRepository`, stop on `MockPermissionMissing`, `StateFlow<SimulationState>`), and verify unit tests cover replacing a running simulation, a static location starting without a routing call, a start failing on a routing error, and stopping on a lost mock permission
+- [x] 6.1 Implement the route math (cumulative distance table, position and bearing interpolation, reversal) and verify unit tests cover interpolation within and at segment boundaries, bearings, and zero-length segments
+- [x] 6.2 Implement `SimulationEngine` with an injected `TimeSource`, the 1 s tick, driving speeds per segment with the average-speed fallback, walking at 5 km/h, multiplier changes without jumps, pause and resume, holding the destination, loop and back-and-forth, and the stationary mode for static locations (speed 0, speed commands not applicable), and verify each route-simulation spec scenario with `runTest` unit tests
+- [x] 6.3 Implement `SimulationService` (route computed at start only when a target is set, typed failures, last-failure record, single active session where starting replaces the running one, publishing through `MockLocationRepository`, stop on `MockPermissionMissing`, `StateFlow<SimulationState>`), and verify unit tests cover replacing a running simulation, a static location starting without a routing call, a start failing on a routing error, and stopping on a lost mock permission
 
 ## 7. Map API and Mapbox implementations
 

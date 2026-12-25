@@ -19,4 +19,9 @@ object DispatcherModule {
     @Singleton
     fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
 
+    @DefaultDispatcher
+    @Provides
+    @Singleton
+    fun provideDefaultDispatcher(): CoroutineDispatcher = Dispatchers.Default
+
 }
