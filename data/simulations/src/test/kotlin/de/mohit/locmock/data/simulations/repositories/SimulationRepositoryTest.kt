@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.NullSource
 import org.junit.jupiter.params.provider.ValueSource
 import java.time.Clock
@@ -99,6 +100,51 @@ class SimulationRepositoryTest {
         // Assert
         assertInstanceOf(SimulationError.DuplicateName::class.java, result.exceptionOrNull())
         coVerify(exactly = 0) { localDataSourceMock.insert(any(), any()) }
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "οδος, ΟΔΟΣ",
+        "οδος, οδοσ",
+        "Σ, ς",
+        "ς, σ",
+        "Straße, STRASSE",
+        "Café, Cafe\u0301",
+    )
+    suspend fun `save rejects a name that differs from a saved name only in Unicode case or composition`(
+        savedName: String,
+        otherName: String,
+    ) {
+        // Prepare
+        val entity = slot<SimulationEntity>()
+        coEvery { localDataSourceMock.findIdByNormalizedName(any()) } returns null
+        coEvery { localDataSourceMock.insert(capture(entity), any()) } returns 3L
+        sut.save(SimulationDefinition(name = savedName, source = SOURCE)).getOrThrow()
+        coEvery { localDataSourceMock.findIdByNormalizedName(entity.captured.normalizedName) } returns 3L
+
+        // Act
+        val result = sut.save(SimulationDefinition(name = otherName, source = SOURCE))
+
+        // Assert
+        assertInstanceOf(SimulationError.DuplicateName::class.java, result.exceptionOrNull())
+        coVerify(exactly = 1) { localDataSourceMock.insert(any(), any()) }
+    }
+
+    @Test
+    suspend fun `findByName uses the same key as save for Unicode case variants`() {
+        // Prepare
+        val entity = slot<SimulationEntity>()
+        val lookupKey = slot<String>()
+        coEvery { localDataSourceMock.findIdByNormalizedName(any()) } returns null
+        coEvery { localDataSourceMock.insert(capture(entity), any()) } returns 3L
+        coEvery { localDataSourceMock.findByNormalizedName(capture(lookupKey)) } returns null
+        sut.save(SimulationDefinition(name = "ς", source = SOURCE)).getOrThrow()
+
+        // Act
+        sut.findByName("Σ")
+
+        // Assert
+        assertEquals(entity.captured.normalizedName, lookupKey.captured)
     }
 
     @Test

@@ -10,7 +10,7 @@ import androidx.room.PrimaryKey
  *
  * @property id The auto-generated ID; `0` lets Room generate one on insert.
  * @property name The display name, trimmed.
- * @property normalizedName The trimmed, lower-case name; unique among all rows.
+ * @property normalizedName The trimmed, case-folded name used for uniqueness; unique among all rows.
  * @property sourceLatitude Latitude of the source in degrees.
  * @property sourceLongitude Longitude of the source in degrees.
  * @property targetLatitude Latitude of the target in degrees, or `null` for a static location.

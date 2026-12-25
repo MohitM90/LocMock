@@ -13,6 +13,7 @@ import de.mohit.locmock.data.simulations.models.SimulationError
 import de.mohit.locmock.data.simulations.models.SpeedMultiplier
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.text.Normalizer
 import java.time.Clock
 import java.util.Locale
 import javax.inject.Inject
@@ -231,6 +232,15 @@ class SimulationRepository @Inject internal constructor(
         const val COPY_SUFFIX = "Copy"
         const val FIRST_NUMBERED_COPY = 2
 
-        fun normalize(name: String): String = name.trim().lowercase(Locale.ROOT)
+        /**
+         * Returns the key under which [name] must be unique: trimmed, in Unicode NFC, and case-folded
+         * by uppercasing and then lowercasing. The key depends only on the uppercase form, so all
+         * spellings that differ only in letter case get the same key, including variants a plain
+         * lowercase keeps apart (for example `ς`, `σ`, and `Σ`, or `ß` and `SS`).
+         */
+        fun normalize(name: String): String =
+            Normalizer.normalize(name.trim(), Normalizer.Form.NFC)
+                .uppercase(Locale.ROOT)
+                .lowercase(Locale.ROOT)
     }
 }
