@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Lets users define where a simulation goes by placing its source, target, and waypoints on a map, and shows the route the flavor's routing provider computes for them.
+Lets users define where a simulation goes by placing its source, target, and waypoints on a map, and shows the route the routing provider of the installed app computes for them.
 
 ## ADDED Requirements
 
 ### Requirement: Map editor
-The system SHALL provide a map editor that displays the flavor's map and shows the simulation's source, target, and waypoints as distinguishable markers.
+The system SHALL provide a map editor that displays the installed app's map and shows the simulation's source, target, and waypoints as distinguishable markers.
 
 #### Scenario: Opening an existing simulation
 - **WHEN** the editor opens a saved simulation
@@ -73,7 +73,7 @@ The editor SHALL let the user choose between driving and walking, and routes SHA
 - **THEN** the route is recomputed for walking
 
 ### Requirement: Route computation and preview
-Whenever a source and a target are set, the system SHALL compute a route through the waypoints in order using the flavor's routing provider and display it on the map together with its total distance and estimated duration at 1x speed. Any change to the points or the travel mode SHALL trigger recomputation.
+Whenever a source and a target are set, the system SHALL compute a route through the waypoints in order using the routing provider of the installed app and display it on the map together with its total distance and estimated duration at 1x speed. Any change to the points or the travel mode SHALL trigger recomputation.
 
 #### Scenario: Source and target set
 - **WHEN** both source and target are set
@@ -83,11 +83,11 @@ Whenever a source and a target are set, the system SHALL compute a route through
 - **WHEN** only the source is set
 - **THEN** no route is computed and the editor indicates that the simulation is a static location
 
-### Requirement: Routing tied to the flavor
-Routes SHALL be computed by the routing provider that belongs to the installed flavor's map provider, so the route matches the displayed map. The Mapbox flavor SHALL use Mapbox routing.
+### Requirement: Routing tied to the map provider
+Routes SHALL be computed by the routing provider that belongs to the installed app's map provider, so the route matches the displayed map. The Mapbox app SHALL use Mapbox routing.
 
-#### Scenario: Mapbox flavor computes a route
-- **WHEN** a route is computed in the Mapbox flavor
+#### Scenario: Mapbox app computes a route
+- **WHEN** a route is computed in the Mapbox app
 - **THEN** it is computed by Mapbox
 
 ### Requirement: Routing errors

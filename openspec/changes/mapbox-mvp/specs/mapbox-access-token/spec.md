@@ -2,19 +2,19 @@
 
 ## Purpose
 
-Lets users of the Mapbox flavor supply their own Mapbox public access token, so the app can be distributed without a bundled token and every user's API usage counts against their own account.
+Lets users of the Mapbox app supply their own Mapbox public access token, so the app can be distributed without a bundled token and every user's API usage counts against their own account.
 
 ## ADDED Requirements
 
 ### Requirement: No bundled token
-The Mapbox flavor SHALL NOT contain a Mapbox access token in its source code, build configuration, or distributed APK.
+The Mapbox app SHALL NOT contain a Mapbox access token in its source code, build configuration, or distributed APK.
 
 #### Scenario: Fresh install
-- **WHEN** the Mapbox flavor is installed and launched for the first time
+- **WHEN** the Mapbox app is installed and launched for the first time
 - **THEN** no access token is available until the user provides one
 
-### Requirement: Token entry during flavor onboarding
-The Mapbox flavor SHALL contribute a flavor-specific setup step that asks the user for a Mapbox public access token and SHALL report its setup as incomplete while no valid token is stored.
+### Requirement: Token entry during provider onboarding
+The Mapbox app SHALL contribute a provider-specific setup step that asks the user for a Mapbox public access token and SHALL report its setup as incomplete while no valid token is stored.
 
 #### Scenario: No token stored
 - **WHEN** the common onboarding is complete and no token is stored
@@ -22,7 +22,7 @@ The Mapbox flavor SHALL contribute a flavor-specific setup step that asks the us
 
 #### Scenario: Token stored
 - **WHEN** a validated token is stored
-- **THEN** the Mapbox flavor reports its setup as complete
+- **THEN** the Mapbox app reports its setup as complete
 
 ### Requirement: Only public tokens accepted
 The system SHALL accept only tokens with the public token prefix `pk.` and SHALL reject secret tokens (`sk.`) and any other input before contacting Mapbox.
@@ -40,7 +40,7 @@ The system SHALL validate a token against the Mapbox API before storing it and S
 
 #### Scenario: Valid token
 - **WHEN** Mapbox confirms the entered token as valid
-- **THEN** the system stores the token and completes the flavor setup
+- **THEN** the system stores the token and completes the provider setup
 
 #### Scenario: Invalid or revoked token
 - **WHEN** Mapbox reports the entered token as invalid
@@ -66,10 +66,10 @@ The system SHALL provide a Mapbox section in the settings where the user can see
 
 #### Scenario: Removing the token
 - **WHEN** the user removes the stored token
-- **THEN** the flavor setup becomes incomplete and the token entry screen is shown before the map can be used again
+- **THEN** the provider setup becomes incomplete and the token entry screen is shown before the map can be used again
 
 ### Requirement: Token settable via ADB
-The Mapbox flavor SHALL provide an ADB command that sets the token, applying the same prefix check and validation as manual entry, and SHALL report the outcome as the command result.
+The Mapbox app SHALL provide an ADB command that sets the token, applying the same prefix check and validation as manual entry, and SHALL report the outcome as the command result.
 
 #### Scenario: Valid token via ADB
 - **WHEN** a valid public token is sent through the ADB set-token command

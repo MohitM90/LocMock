@@ -6,12 +6,12 @@
 
 ## 2. Build setup and shared foundations
 
-- [ ] 2.1 Add the `provider` flavor dimension with a `mapbox` flavor (`applicationIdSuffix = ".mapbox"`, flavor app name, `PROVIDER` BuildConfig field) to the application convention plugin and verify `gradlew.bat :app:assembleMapboxDebug` produces `LocMock-mapboxDebug-*.apk`
-- [ ] 2.2 Create the modules from design.md decision 1 (`:feature:*`, `:core:simulation`, `:core:map:api`, `:core:map:mapbox`, `:data:*`), wire the Mapbox modules into `:app` via `mapboxImplementation` and the shared ones via `implementation`, and verify `gradlew.bat assembleDebug` succeeds
-- [ ] 2.3 Add the Mapbox Maven repository restricted to `com.mapbox.*` groups and the Mapbox Maps SDK (with Compose extension), Room, Navigation 3 (runtime, UI, ViewModel decorator), Lifecycle service and Splashscreen to `libs.versions.toml`, and verify the build resolves them without credentials
-- [ ] 2.4 Rework the network client in `:core:common` (remove browser headers and the cookie jar, no HTTP cache, debug-only `BASIC` logging with `access_token`, `key` and `token` redacted, connect/read/call timeouts with an 8 s call timeout), adjust `RetrofitModuleTest` and remove `CookieJarTest`, and verify `gradlew.bat :core:common:test` passes including a test that a logged URL contains no token
-- [ ] 2.5 Add `GeoPoint` to `:core:common` (`geo` package) with KDoc and verify unit tests cover coordinate range validation
-- [ ] 2.6 Update AGENTS.md (module table, architecture section: `:feature:*`/`:core:*`/`:data:*`, API and implementation split, models owned by their modules, flavors only in `:app`, Navigation 3), add the MIT `LICENSE`, and add a README section on flavors and the Mapbox token requirement; verify `gradlew.bat :app:licenseMapboxReleaseReport` still runs
+- [x] 2.1 Split `:app` into the library module `:app:shell` (`MainActivity`, manifest, theme, default backup rules, shared resources) and the application module `:app:mapbox` (`@HiltAndroidApp` application class, application ID `de.mohit.locmock.mapbox`, app name, launcher icon), let the application convention plugin apply versioning, release signing, and an APK name with the module name to every application module, and verify `gradlew.bat :app:mapbox:assembleDebug` produces `LocMock-Mapbox-debug-*.apk` and the reports and CI use plain build type names again
+- [x] 2.2 Create the modules from design.md decision 1 (`:feature:*`, `:core:simulation`, `:core:map:api`, `:core:map:mapbox`, `:data:*`), wire the shared ones into `:app:shell` and `:app:shell` plus the Mapbox modules into `:app:mapbox`, and verify `gradlew.bat assembleDebug` succeeds
+- [x] 2.3 Add the Mapbox Maven repository restricted to `com.mapbox.*` groups and the Mapbox Maps SDK (with Compose extension), Room, Navigation 3 (runtime, UI, ViewModel decorator), Lifecycle service and Splashscreen to `libs.versions.toml`, and verify the build resolves them without credentials
+- [x] 2.4 Rework the network client in `:core:common` (remove browser headers and the cookie jar, no HTTP cache, debug-only `BASIC` logging with `access_token`, `key` and `token` redacted, connect/read/call timeouts with an 8 s call timeout), adjust `RetrofitModuleTest` and remove `CookieJarTest`, and verify `gradlew.bat :core:common:test` passes including a test that a logged URL contains no token
+- [x] 2.5 Add `GeoPoint` to `:core:common` (`geo` package) with KDoc and verify unit tests cover coordinate range validation
+- [x] 2.6 Update AGENTS.md (module table, architecture section: `:feature:*`/`:core:*`/`:data:*`, API and implementation split, models owned by their modules, `:app:shell` with one application module per map provider, Navigation 3), add the MIT `LICENSE`, and add a README section on the provider apps and the Mapbox token requirement; verify `gradlew.bat :app:mapbox:licenseReleaseReport` still runs
 
 ## 3. Routing API and saved simulations (`:data:routing:api`, `:data:simulations`)
 
@@ -22,7 +22,7 @@
 ## 4. Settings and setup data (`:data:settings`, `:data:setup`)
 
 - [ ] 4.1 Implement `SettingsRepository` on DataStore with the ADB interface toggle defaulting to enabled, and verify a unit test for the default and the toggle
-- [ ] 4.2 Implement `SetupRepository` with internal data sources for the common checks (precise location, notifications on API 33+, mock location app op, developer options) combined with the multibound `SetupRequirement` set, and verify unit tests cover complete, revoked, empty-flavor-set, and missing-flavor-requirement states
+- [ ] 4.2 Implement `SetupRepository` with internal data sources for the common checks (precise location, notifications on API 33+, mock location app op, developer options) combined with the multibound `SetupRequirement` set, and verify unit tests cover complete, revoked, empty-provider-set, and missing-provider-requirement states
 
 ## 5. Mock location injection (`:data:mock-location`)
 
@@ -37,7 +37,7 @@
 ## 7. Map API and Mapbox implementations
 
 - [ ] 7.1 Add the `MapContent` contract with its marker, polyline, position and camera models to `:core:map:api` with KDoc, and verify the module compiles
-- [ ] 7.2 Implement `:data:mapbox-token` (DataStore storage, `pk.` prefix check, validation through `tokens/v2`, `MapboxOptions.accessToken` kept in sync) and exclude the token file in `backup_rules.xml` and `data_extraction_rules.xml`, and verify unit tests cover `sk.` and malformed rejection, valid, invalid, and network-error outcomes
+- [ ] 7.2 Implement `:data:mapbox-token` (DataStore storage, `pk.` prefix check, validation through `tokens/v2`, `MapboxOptions.accessToken` kept in sync) and exclude the token file in the `backup_rules.xml` and `data_extraction_rules.xml` of `:app:mapbox`, and verify unit tests cover `sk.` and malformed rejection, valid, invalid, and network-error outcomes
 - [ ] 7.3 Implement the Mapbox `RoutingRepository` in `:data:routing:mapbox` (driving and walking profiles, polyline6, speed annotations, mapping to `Route` and typed errors, `maxPoints = 25`), and verify unit tests with recorded JSON fixtures cover success, missing speed annotations, `NoRoute`, `401`, and network errors
 - [ ] 7.4 Implement the Mapbox `MapContent` in `:core:map:mapbox` (markers, route line, simulated position, long-press and marker tap events, camera fit, visible logo and attribution), and verify manually on a device that markers, the route, and the attribution render
 - [ ] 7.5 Implement `:feature:mapbox-setup` (token onboarding screen with a link to the Mapbox account and paste support, settings section with masked token, replace, and remove, with their ViewModels), and verify ViewModel unit tests plus a Compose UI instrumented test of the token onboarding using a fake repository
@@ -45,8 +45,8 @@
 ## 8. App shell, navigation, and common onboarding
 
 - [ ] 8.1 Implement `:feature:onboarding` (precise location with a permanently-denied fallback to app settings, notifications on API 33+, developer options guidance, mock location app selection with re-check on resume) with its `NavKey`s and entry registration, and verify ViewModel unit tests plus a Compose UI instrumented test of step progression
-- [ ] 8.2 Implement the Navigation 3 shell in `:app` (back stack, entry registration of all features with navigation callbacks, ViewModel entry decorator, splash-screen start-up gate building the initial back stack from `SetupRepository`), and verify on a device that a revoked permission, mock location app, or token leads back to the right step
-- [ ] 8.3 Implement the flavor wiring in `:app/src/mapbox` (`SetupRequirement`, onboarding entry, `FlavorSettingsSection`, `RoutingRepository` and `MapContent` bindings; the `FlavorCommandHandler` follows in 11.3), and verify `gradlew.bat :app:assembleMapboxDebug` succeeds and onboarding shows the token step after the common steps
+- [ ] 8.2 Implement the Navigation 3 shell in `:app:shell` (back stack, entry registration of all features with navigation callbacks, the `ProviderOnboarding` extension point, ViewModel entry decorator, splash-screen start-up gate building the initial back stack from `SetupRepository`), and verify on a device that a revoked permission, mock location app, or token leads back to the right step
+- [ ] 8.3 Implement the provider wiring in `:app:mapbox` (`SetupRequirement`, `ProviderOnboarding`, `ProviderSettingsSection`, `RoutingRepository` and `MapContent` bindings; the `ProviderCommandHandler` follows in 11.3), and verify `gradlew.bat :app:mapbox:assembleDebug` succeeds and onboarding shows the token step after the common steps
 
 ## 9. Simulation list (`:feature:simulations`)
 
@@ -61,15 +61,15 @@
 
 - [ ] 11.1 Implement `SimulationForegroundService` (type `location`, internal hosting vs. external start with interface check, setup check, extras parsing for saved simulations by name or id, source/target coordinates and source-only static locations, replacement on repeated starts, stop when the session ends, error notification and last-failure recording, cleanup in `onDestroy`) using the approach chosen in 1.1, and verify unit tests for extras parsing and on a device that each start path behaves as specified
 - [ ] 11.2 Implement the ongoing notification (name, state, multiplier, pause or resume, slower, faster, stop; only stop for a static location; tap opens the app; updates at most once per second) and verify on a device that each action changes the simulation
-- [ ] 11.3 Implement `ControlReceiver` (stop, pause, resume, faster, slower, status with last failure, explicit component, result codes and texts from design.md, not-applicable handling for static locations, toggle check, `FlavorCommandHandler` map with `goAsync`) and the Mapbox `SET_TOKEN` handler in `:app/src/mapbox`, and verify unit tests cover each command's success and rejection paths
+- [ ] 11.3 Implement `ControlReceiver` (stop, pause, resume, faster, slower, status with last failure, explicit component, result codes and texts from design.md, not-applicable handling for static locations, toggle check, `ProviderCommandHandler` map with `goAsync`) and the Mapbox `SET_TOKEN` handler in `:app:mapbox`, and verify unit tests cover each command's success and rejection paths
 - [ ] 11.4 Write `docs/adb.md` with every way to start a simulation through the service (saved by name or id, source and target, source only, overrides), every broadcast command with its parameters, an example, and the result codes, link it from the README, and verify every documented invocation on a device
 
 ## 12. Settings (`:feature:settings`)
 
-- [ ] 12.1 Implement the settings screen with the ADB interface toggle and the optional `FlavorSettingsSection`, with its `NavKey` and entry registration, and verify a ViewModel unit test for the toggle and manually that disabling it rejects ADB commands and that the Mapbox token section appears
+- [ ] 12.1 Implement the settings screen with the ADB interface toggle and the optional `ProviderSettingsSection`, with its `NavKey` and entry registration, and verify a ViewModel unit test for the toggle and manually that disabling it rejects ADB commands and that the Mapbox token section appears
 
 ## 13. Integration checks
 
 - [ ] 13.1 On a device without Google Play Services (for example an AOSP emulator image), complete onboarding, create and save a driving simulation, a walking simulation, and a static location, run each, and verify another app receives the mocked positions, that faster, slower, and pause work from the notification, and that stopping restores real locations
 - [ ] 13.2 Run the automation flow from `docs/adb.md` end to end with the app never opened (set the token, start a saved simulation by name, start with source and target, start with a single coordinate, replace a running simulation, status, stop, and a failing start with an unknown name) and verify each result matches the documentation
-- [ ] 13.3 Run `gradlew.bat test lintRelease jacocoAggregatedReportRelease` and verify all pass, then confirm with `gradlew.bat :app:dependencies --configuration mapboxReleaseRuntimeClasspath` that no `com.google.android.gms` artifact is present
+- [ ] 13.3 Run `gradlew.bat test lintRelease jacocoAggregatedReportRelease` and verify all pass, then confirm with `gradlew.bat :app:mapbox:dependencies --configuration releaseRuntimeClasspath` that no `com.google.android.gms` artifact is present

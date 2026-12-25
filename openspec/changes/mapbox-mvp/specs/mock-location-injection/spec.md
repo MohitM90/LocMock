@@ -14,10 +14,10 @@ While a simulation is active, the system SHALL publish each simulated position a
 - **THEN** that app receives the simulated position
 
 ### Requirement: No Google Play Services dependency
-In flavors other than Google Maps, mock location injection SHALL work without Google Play Services installed and SHALL NOT depend on any Google Play Services library.
+In provider apps other than the Google Maps app, mock location injection SHALL work without Google Play Services installed and SHALL NOT depend on any Google Play Services library.
 
 #### Scenario: Device without Google Play Services
-- **WHEN** the Mapbox flavor runs a simulation on a device without Google Play Services
+- **WHEN** the Mapbox app runs a simulation on a device without Google Play Services
 - **THEN** other apps using the platform location providers receive the simulated positions
 
 ### Requirement: Complete location data

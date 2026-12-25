@@ -78,7 +78,7 @@ jobs:
 
       - name: Build release APK
         if: env.KEYSTORE_BASE64 != ''
-        run: ./gradlew :app:assembleRelease
+        run: ./gradlew :app:mapbox:assembleRelease
 
       - name: Remove signing files
         if: always()
@@ -86,7 +86,7 @@ jobs:
 
       - name: Build debug APK
         if: github.event_name == 'workflow_dispatch' && inputs.build-debug
-        run: ./gradlew :app:assembleDebug
+        run: ./gradlew :app:mapbox:assembleDebug
 
       # APKs are uploaded unzipped, one per step (archive: false supports only a single file).
       # The file name is the artifact name.
@@ -94,7 +94,7 @@ jobs:
         if: env.KEYSTORE_BASE64 != ''
         uses: actions/upload-artifact@v7
         with:
-          path: app/build/outputs/apk/release/*.apk
+          path: app/mapbox/build/outputs/apk/release/*.apk
           archive: false
           if-no-files-found: error
 
@@ -102,7 +102,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.build-debug
         uses: actions/upload-artifact@v7
         with:
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/mapbox/build/outputs/apk/debug/*.apk
           archive: false
           if-no-files-found: error
 
@@ -169,7 +169,7 @@ jobs:
         if: success() && env.RUN_SONARQUBE == 'true'
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: ./gradlew compileReleaseUnitTestSources testClasses sonar
+        run: ./gradlew compileReleaseUnitTestSources testClasses sonar -Psonar.androidVariant=release
   dependency-check:
     name: OWASP dependency check
     if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' || inputs.run-dependency-check
@@ -213,12 +213,12 @@ jobs:
       - uses: ./.github/actions/setup-build-env
 
       - name: Create license report
-        run: ./gradlew :app:licenseReleaseReport
+        run: ./gradlew :app:mapbox:licenseReleaseReport
 
       # Uploaded unzipped, so it can be viewed in the browser. The file name is the artifact name.
       - name: Upload license report
         uses: actions/upload-artifact@v7
         with:
-          path: app/build/reports/licenses/licenseReleaseReport.html
+          path: app/mapbox/build/reports/licenses/licenseReleaseReport.html
           archive: false
           if-no-files-found: error
