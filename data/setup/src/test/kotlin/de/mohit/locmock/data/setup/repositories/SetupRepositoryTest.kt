@@ -1,11 +1,12 @@
 package de.mohit.locmock.data.setup.repositories
 
+import de.mohit.locmock.data.mocklocation.repositories.MockLocationRepository
 import de.mohit.locmock.data.setup.datasources.DeveloperOptionsSettingsDataSource
-import de.mohit.locmock.data.setup.datasources.MockLocationAppOpsDataSource
 import de.mohit.locmock.data.setup.datasources.PermissionSystemDataSource
 import de.mohit.locmock.data.setup.models.CommonPrerequisite
 import de.mohit.locmock.data.setup.models.SetupRequirement
 import de.mohit.locmock.data.setup.models.SetupState
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -28,7 +29,7 @@ class SetupRepositoryTest {
     private val dispatcher = UnconfinedTestDispatcher()
 
     private val permissionDataSourceMock = mockk<PermissionSystemDataSource>()
-    private val mockLocationAppOpsDataSourceMock = mockk<MockLocationAppOpsDataSource>()
+    private val mockLocationRepositoryMock = mockk<MockLocationRepository>()
     private val developerOptionsDataSourceMock = mockk<DeveloperOptionsSettingsDataSource>()
     private val tokenRequirementMock = mockk<SetupRequirement>()
     private val otherRequirementMock = mockk<SetupRequirement>()
@@ -44,7 +45,7 @@ class SetupRepositoryTest {
     fun setup() {
         every { permissionDataSourceMock.isPreciseLocationGranted() } returns true
         every { permissionDataSourceMock.isNotificationPermissionGranted() } returns true
-        every { mockLocationAppOpsDataSourceMock.isMockLocationAppSelected() } returns true
+        coEvery { mockLocationRepositoryMock.isMockLocationAllowed() } returns true
         every { developerOptionsDataSourceMock.isDeveloperOptionsEnabled() } returns true
         every { tokenRequirementMock.id } returns TOKEN_REQUIREMENT_ID
         every { tokenRequirementMock.observeSatisfied() } returns flowOf(true)
@@ -68,7 +69,7 @@ class SetupRepositoryTest {
         // Prepare
         every { permissionDataSourceMock.isPreciseLocationGranted() } returns false
         every { permissionDataSourceMock.isNotificationPermissionGranted() } returns false
-        every { mockLocationAppOpsDataSourceMock.isMockLocationAppSelected() } returns false
+        coEvery { mockLocationRepositoryMock.isMockLocationAllowed() } returns false
 
         // Act
         val result = sut.getSetupState()
@@ -90,7 +91,7 @@ class SetupRepositoryTest {
     @Test
     suspend fun `getSetupState names a missing mock location app alone`() {
         // Prepare
-        every { mockLocationAppOpsDataSourceMock.isMockLocationAppSelected() } returns false
+        coEvery { mockLocationRepositoryMock.isMockLocationAllowed() } returns false
 
         // Act
         val result = sut.getSetupState()
@@ -158,7 +159,7 @@ class SetupRepositoryTest {
     @Test
     suspend fun `getSetupState treats a failing device check as not met`() {
         // Prepare
-        every { mockLocationAppOpsDataSourceMock.isMockLocationAppSelected() } throws SecurityException("denied")
+        coEvery { mockLocationRepositoryMock.isMockLocationAllowed() } throws SecurityException("denied")
 
         // Act
         val result = sut.getSetupState()
@@ -185,7 +186,7 @@ class SetupRepositoryTest {
 
     private fun createSut(requirements: Set<SetupRequirement>) = SetupRepository(
         permissionDataSourceMock,
-        mockLocationAppOpsDataSourceMock,
+        mockLocationRepositoryMock,
         developerOptionsDataSourceMock,
         requirements,
         dispatcher,

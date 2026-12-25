@@ -12,6 +12,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -124,6 +125,18 @@ class MockLocationRepositoryTest {
 
         // Assert
         assertInstanceOf(MockLocationError.MockPermissionMissing::class.java, result.exceptionOrNull())
+    }
+
+    @Test
+    suspend fun `isMockLocationAllowed reports the app op state`() {
+        // Prepare
+        every { appOpsDataSourceMock.isMockLocationAllowed() } returns false
+
+        // Act
+        val result = sut.isMockLocationAllowed()
+
+        // Assert
+        assertFalse(result)
     }
 
     @Test

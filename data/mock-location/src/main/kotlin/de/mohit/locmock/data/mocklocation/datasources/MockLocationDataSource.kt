@@ -81,11 +81,14 @@ internal class MockLocationDataSource @Inject constructor(
         activeProviders.clear()
     }
 
+    /**
+     * Adds and enables the test provider [provider]. If enabling fails, the provider is removed
+     * again before the exception propagates, so no half-registered provider overrides real data.
+     */
     @SuppressLint("InlinedApi")
     private fun addProvider(provider: String) {
         // The overload taking ProviderProperties needs API 31; this one works on every supported
         // level. The ProviderProperties constants are inlined and equal the older Criteria values.
-        @Suppress("DEPRECATION")
         locationManager.addTestProvider(
             provider,
             false,
@@ -98,7 +101,12 @@ internal class MockLocationDataSource @Inject constructor(
             ProviderProperties.POWER_USAGE_LOW,
             ProviderProperties.ACCURACY_FINE,
         )
-        locationManager.setTestProviderEnabled(provider, true)
+        try {
+            locationManager.setTestProviderEnabled(provider, true)
+        } catch (e: RuntimeException) {
+            removeQuietly(provider)
+            throw e
+        }
     }
 
     private fun removeActiveProviders() {

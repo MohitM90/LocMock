@@ -139,7 +139,7 @@ Models live in the module that owns the concept; there is no shared model module
 
 - The mock location app check uses `AppOpsManager.unsafeCheckOpNoThrow(OPSTR_MOCK_LOCATION, myUid, packageName) == MODE_ALLOWED`. This also covers granting it with `adb shell appops set <pkg> android:mock_location allow`.
 - Developer options are detected through `Settings.Global.DEVELOPMENT_SETTINGS_ENABLED`. They are opened with `Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS`.
-- The device checks are data sources in `:data:setup`. The onboarding re-checks the setup when the app returns from the settings screens (`ON_RESUME`).
+- The device checks are data sources in `:data:setup`, except the mock location app check: `:data:mock-location` owns it and `SetupRepository` reads it through `MockLocationRepository.isMockLocationAllowed()`. The onboarding re-checks the setup when the app returns from the settings screens (`ON_RESUME`).
 
 ### 7. Persistence
 
