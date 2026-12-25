@@ -15,9 +15,9 @@
 
 ## 3. Routing API and saved simulations (`:data:routing:api`, `:data:simulations`)
 
-- [ ] 3.1 Add `TravelMode`, `Route`, `RoutingError` and the `RoutingRepository` interface to `:data:routing:api` with KDoc, and verify the module compiles
-- [ ] 3.2 Add `SimulationDefinition` (optional target, waypoints only with a target), `RepeatMode` and `SpeedMultiplier` (steps 0.25x to 16x) to `:data:simulations`, and verify unit tests cover the faster and slower steps and their bounds and the rejection of waypoints without a target
-- [ ] 3.3 Implement the Room database (`SimulationEntity` with nullable target, `WaypointEntity`, unique normalized name, cascade delete) with an internal local data source and `SimulationRepository` (save, rename, duplicate with a unique copy name, delete, find by id or name ignoring case, observe ordered by last modified), and verify repository unit tests cover name uniqueness ignoring case and whitespace, blank names, the naming of duplicates, and round-tripping a static location
+- [x] 3.1 Add `TravelMode`, `Route`, `RoutingError` and the `RoutingRepository` interface to `:data:routing:api` with KDoc, and verify the module compiles
+- [x] 3.2 Add `SimulationDefinition` (optional target, waypoints only with a target), `RepeatMode` and `SpeedMultiplier` (steps 0.25x to 16x) to `:data:simulations`, and verify unit tests cover the faster and slower steps and their bounds and the rejection of waypoints without a target
+- [x] 3.3 Implement the Room database (`SimulationEntity` with nullable target, `WaypointEntity`, unique normalized name, cascade delete) with an internal local data source and `SimulationRepository` (save, rename, duplicate with a unique copy name, delete, find by id or name ignoring case, observe ordered by last modified), and verify repository unit tests cover name uniqueness ignoring case and whitespace, blank names, the naming of duplicates, and round-tripping a static location
 
 ## 4. Settings and setup data (`:data:settings`, `:data:setup`)
 
