@@ -17,6 +17,8 @@ import de.mohit.locmock.data.routing.api.repositories.RoutingRepository
 import de.mohit.locmock.data.simulations.models.SimulationDefinition
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
@@ -96,7 +98,9 @@ class SimulationService @Inject internal constructor(
             activeRun = run
             mutableState.value = SimulationState.Preparing(definition)
             Logger.i { "Starting simulation ${definition.name ?: "(unsaved)"}" }
-            lastJob = scope.launch {
+            // ATOMIC: a run cancelled before dispatch must still wait for its predecessor, otherwise
+            // the next run would only wait for this one and could overlap with the earlier cleanup.
+            lastJob = scope.launch(start = CoroutineStart.ATOMIC) {
                 withContext(NonCancellable) { previous?.join() }
                 ensureActive()
                 execute(run)

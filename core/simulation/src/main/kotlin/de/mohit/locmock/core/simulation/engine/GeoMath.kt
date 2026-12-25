@@ -67,4 +67,27 @@ internal object GeoMath {
         val positive = if (normalized < 0) normalized + FULL_CIRCLE_DEGREES else normalized
         return if (positive >= FULL_CIRCLE_DEGREES) 0.0 else positive
     }
+
+    /**
+     * Computes the shortest signed longitude difference from [fromLongitude] to [toLongitude], so a
+     * step across the antimeridian is small rather than almost a full circle.
+     *
+     * @param fromLongitude The start longitude in degrees.
+     * @param toLongitude The end longitude in degrees.
+     * @return The difference in degrees in `[-180, 180)`; positive means eastward.
+     */
+    fun longitudeDelta(fromLongitude: Double, toLongitude: Double): Double =
+        normalizeBearing(toLongitude - fromLongitude + HALF_CIRCLE_DEGREES) - HALF_CIRCLE_DEGREES
+
+    /**
+     * Maps any longitude in degrees to the range `[-180, 180]`, keeping `180` as given.
+     *
+     * @param degrees The longitude to normalize.
+     * @return The equivalent longitude in `[-180, 180]`.
+     */
+    fun normalizeLongitude(degrees: Double): Double = when {
+        degrees > HALF_CIRCLE_DEGREES -> degrees - FULL_CIRCLE_DEGREES
+        degrees < -HALF_CIRCLE_DEGREES -> degrees + FULL_CIRCLE_DEGREES
+        else -> degrees
+    }
 }

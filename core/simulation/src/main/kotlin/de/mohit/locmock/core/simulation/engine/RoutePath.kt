@@ -96,12 +96,22 @@ internal class RoutePath(val points: List<GeoPoint>) {
         return PathPosition(point, bearing, segment)
     }
 
+    /**
+     * Interpolates linearly between two points, taking the short way across the antimeridian.
+     *
+     * @param from The point at fraction `0`.
+     * @param to The point at fraction `1`.
+     * @param fraction The position between the points.
+     * @return [from] or [to] at the ends, otherwise the interpolated point.
+     */
     private fun interpolate(from: GeoPoint, to: GeoPoint, fraction: Double): GeoPoint = when {
         fraction <= 0.0 -> from
         fraction >= 1.0 -> to
         else -> GeoPoint(
             latitude = from.latitude + (to.latitude - from.latitude) * fraction,
-            longitude = from.longitude + (to.longitude - from.longitude) * fraction,
+            longitude = GeoMath.normalizeLongitude(
+                from.longitude + GeoMath.longitudeDelta(from.longitude, to.longitude) * fraction,
+            ),
         )
     }
 
