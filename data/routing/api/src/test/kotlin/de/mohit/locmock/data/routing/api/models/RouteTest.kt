@@ -1,6 +1,7 @@
 package de.mohit.locmock.data.routing.api.models
 
 import de.mohit.locmock.core.common.geo.GeoPoint
+import org.junit.jupiter.api.Assertions.assertAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -51,5 +52,20 @@ class RouteTest {
         assertThrows<IllegalArgumentException> {
             Route(listOf(start, end), listOf(-1.0), distanceMeters = 100.0, durationSeconds = 10.0)
         }
+    }
+
+    @Test
+    fun `constructor rejects non-finite speeds, distances, and durations`() {
+        // Prepare
+        val points = listOf(start, end)
+
+        // Act
+        // Assert
+        assertAll(
+            { assertThrows<IllegalArgumentException> { Route(points, listOf(Double.POSITIVE_INFINITY), 100.0, 10.0) } },
+            { assertThrows<IllegalArgumentException> { Route(points, listOf(Double.NaN), 100.0, 10.0) } },
+            { assertThrows<IllegalArgumentException> { Route(points, listOf(10.0), Double.POSITIVE_INFINITY, 10.0) } },
+            { assertThrows<IllegalArgumentException> { Route(points, listOf(10.0), 100.0, Double.POSITIVE_INFINITY) } },
+        )
     }
 }
