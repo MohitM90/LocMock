@@ -53,6 +53,16 @@ class MockLocationRepository @Inject internal constructor(
         runCatchingMapped("Removing the mock providers") { mockLocationDataSource.removeProviders() }
     }
 
+    /**
+     * Checks whether LocMock may publish mock locations, either because it is selected as the mock
+     * location app in the developer options or because the app op was granted through ADB.
+     *
+     * @return `true` if LocMock is allowed to mock locations.
+     */
+    suspend fun isMockLocationAllowed(): Boolean = withContext(ioDispatcher) {
+        appOpsDataSource.isMockLocationAllowed()
+    }
+
     private fun ensureMockLocationAllowed() {
         if (!appOpsDataSource.isMockLocationAllowed()) throw MockLocationError.MockPermissionMissing()
     }

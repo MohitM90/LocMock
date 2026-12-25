@@ -15,6 +15,7 @@ android {
 dependencies {
     // Modules
     implementation(project(":core:common"))
+    implementation(project(":data:mock-location"))
 
     // Hilt
     implementation(libs.hilt.android)

@@ -62,7 +62,6 @@ class MockLocationDataSourceTest {
     fun setup() {
         clearConstructorMockk(Location::class)
         every { locationManagerMock.removeTestProvider(any()) } just Runs
-        @Suppress("DEPRECATION")
         every {
             locationManagerMock.addTestProvider(
                 any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
@@ -91,7 +90,6 @@ class MockLocationDataSourceTest {
         verifyOrder {
             PROVIDERS.forEach { locationManagerMock.removeTestProvider(it) }
             PROVIDERS.forEach {
-                @Suppress("DEPRECATION")
                 locationManagerMock.addTestProvider(
                     it, false, false, false, false, true, true, true, any(), any(),
                 )
@@ -115,7 +113,6 @@ class MockLocationDataSourceTest {
     @Test
     fun `addProviders skips the fused provider when the platform rejects it`() {
         // Prepare
-        @Suppress("DEPRECATION")
         every {
             locationManagerMock.addTestProvider(
                 LocationManager.FUSED_PROVIDER, any(), any(), any(), any(), any(), any(), any(), any(), any(),
@@ -136,7 +133,6 @@ class MockLocationDataSourceTest {
     @Test
     fun `addProviders propagates a security exception and removes the providers added so far`() {
         // Prepare
-        @Suppress("DEPRECATION")
         every {
             locationManagerMock.addTestProvider(
                 LocationManager.NETWORK_PROVIDER, any(), any(), any(), any(), any(), any(), any(), any(), any(),
@@ -145,6 +141,19 @@ class MockLocationDataSourceTest {
 
         // Act & Assert
         assertThrows(SecurityException::class.java) { sut.addProviders() }
+        verify(exactly = 2) { locationManagerMock.removeTestProvider(LocationManager.GPS_PROVIDER) }
+        assertThrows(IllegalStateException::class.java) { sut.publish(MockPosition(GeoPoint(52.5, 13.4), 0f)) }
+    }
+
+    @Test
+    fun `addProviders removes a provider whose enabling fails and rolls back the others`() {
+        // Prepare
+        every { locationManagerMock.setTestProviderEnabled(LocationManager.NETWORK_PROVIDER, true) } throws
+            SecurityException("not allowed")
+
+        // Act & Assert
+        assertThrows(SecurityException::class.java) { sut.addProviders() }
+        verify(exactly = 2) { locationManagerMock.removeTestProvider(LocationManager.NETWORK_PROVIDER) }
         verify(exactly = 2) { locationManagerMock.removeTestProvider(LocationManager.GPS_PROVIDER) }
         assertThrows(IllegalStateException::class.java) { sut.publish(MockPosition(GeoPoint(52.5, 13.4), 0f)) }
     }
