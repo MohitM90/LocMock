@@ -70,7 +70,14 @@ internal class SimulationEngine @Inject constructor(
             var applied = controls.value
             var lastMark = timeSource.markNow()
 
-            suspend fun update(next: SimulationControls) = mutex.withLock {
+            /**
+             * Applies the movement since the last update with the applied controls, then adopts the
+             * current controls and emits a frame. Reading the controls under the lock keeps a queued
+             * update from restoring controls that a concurrent update has already replaced.
+             */
+            suspend fun update(onlyIfControlsChanged: Boolean) = mutex.withLock {
+                val next = controls.value
+                if (onlyIfControlsChanged && next == applied) return@withLock
                 val now = timeSource.markNow()
                 val elapsedSeconds = (now - lastMark).toDouble(DurationUnit.SECONDS)
                 lastMark = now
@@ -79,9 +86,9 @@ internal class SimulationEngine @Inject constructor(
                 send(frame(definition, progress, applied))
             }
 
-            if (progress != null) launch { controls.collect { next -> if (next != applied) update(next) } }
+            if (progress != null) launch { controls.collect { update(onlyIfControlsChanged = true) } }
             while (true) {
-                update(controls.value)
+                update(onlyIfControlsChanged = false)
                 delay(TICK_PERIOD)
             }
         }.flowOn(defaultDispatcher)

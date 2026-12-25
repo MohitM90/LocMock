@@ -108,6 +108,36 @@ class RoutePathTest {
             assertEquals(ORIGIN, before.point)
             assertEquals(NORTH_EAST, after.point)
         }
+
+        @Test
+        fun `takes the short way across the antimeridian in both directions`() {
+            // Prepare
+            val west = GeoPoint(0.0, 179.999)
+            val east = GeoPoint(0.0, -179.999)
+            val eastward = RoutePath(listOf(west, east))
+            val westward = RoutePath(listOf(east, west))
+
+            // Act
+            val eastwardMid = eastward.positionAt(eastward.length / 2)
+            val westwardMid = westward.positionAt(westward.length / 2)
+
+            // Assert
+            assertEquals(2 * MILLI_DEGREE_METERS, eastward.length, TOLERANCE_METERS)
+            assertEquals(180.0, Math.abs(eastwardMid.point.longitude), TOLERANCE_DEGREES)
+            assertEquals(180.0, Math.abs(westwardMid.point.longitude), TOLERANCE_DEGREES)
+        }
+
+        @Test
+        fun `wraps positions past the antimeridian into the longitude range`() {
+            // Prepare
+            val path = RoutePath(listOf(GeoPoint(0.0, 179.9995), GeoPoint(0.0, -179.9985)))
+
+            // Act
+            val result = path.positionAt(path.length / 2)
+
+            // Assert
+            assertEquals(-179.9995, result.point.longitude, TOLERANCE_DEGREES)
+        }
     }
 
     @Nested
