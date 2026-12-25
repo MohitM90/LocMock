@@ -21,8 +21,8 @@
 
 ## 4. Settings and setup data (`:data:settings`, `:data:setup`)
 
-- [ ] 4.1 Implement `SettingsRepository` on DataStore with the ADB interface toggle defaulting to enabled, and verify a unit test for the default and the toggle
-- [ ] 4.2 Implement `SetupRepository` with internal data sources for the common checks (precise location, notifications on API 33+, mock location app op, developer options) combined with the multibound `SetupRequirement` set, and verify unit tests cover complete, revoked, empty-provider-set, and missing-provider-requirement states
+- [x] 4.1 Implement `SettingsRepository` on DataStore with the ADB interface toggle defaulting to enabled, and verify a unit test for the default and the toggle
+- [x] 4.2 Implement `SetupRepository` with internal data sources for the common checks (precise location, notifications on API 33+, mock location app op, developer options) combined with the multibound `SetupRequirement` set, and verify unit tests cover complete, revoked, empty-provider-set, and missing-provider-requirement states
 
 ## 5. Mock location injection (`:data:mock-location`)
 
