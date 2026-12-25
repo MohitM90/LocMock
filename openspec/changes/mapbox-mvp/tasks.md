@@ -26,7 +26,7 @@
 
 ## 5. Mock location injection (`:data:mock-location`)
 
-- [ ] 5.1 Implement the internal `MockLocationDataSource` (stale provider removal, `gps` and `network` plus `fused` where supported, complete `Location` fields, removal on stop, `SecurityException` mapped to `MockPermissionMissing`) and `MockLocationRepository`, and verify unit tests with a mocked `LocationManager` cover add, publish, cleanup, and the permission failure
+- [x] 5.1 Implement the internal `MockLocationDataSource` (stale provider removal, `gps` and `network` plus `fused` where supported, complete `Location` fields, removal on stop, `SecurityException` mapped to `MockPermissionMissing`) and `MockLocationRepository`, and verify unit tests with a mocked `LocationManager` cover add, publish, cleanup, and the permission failure
 
 ## 6. Simulation engine and session (`:core:simulation`)
 
