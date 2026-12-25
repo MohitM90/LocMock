@@ -105,6 +105,11 @@ Convention plugins (IDs defined in `gradle/libs.versions.toml`):
 - `jacoco-aggregated-report-convention`, `sonarqube-convention`, `dependency-check-convention`: applied to the root project.
 - `license-report-convention`: applied to every application module (`:app:<provider>`).
 
+The convention plugins do not enable Compose. A module that uses Compose applies the `kotlin-compose`
+plugin, sets `buildFeatures { compose = true }`, and imports the Compose BOM
+(`implementation(platform(libs.androidx.compose.bom))`), so transitive Compose dependencies resolve to
+the BOM's versions. All other modules leave Compose disabled.
+
 All modules have only the `debug` and `release` variants. APKs are named
 `LocMock-<App>-<variant>-<version>.apk` (e.g. `LocMock-Mapbox-release-1.0.0.apk`). SonarQube analyzes
 the variant given by the Gradle property `sonar.androidVariant` in every module (default `release` in

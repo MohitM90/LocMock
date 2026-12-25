@@ -5,9 +5,15 @@ plugins {
 
 android {
     namespace = "de.mohit.locmock.core.map.mapbox"
+    buildFeatures {
+        compose = true
+    }
 }
 
 dependencies {
+    // Compose
+    implementation(platform(libs.androidx.compose.bom))
+
     // Modules
     implementation(project(":core:common"))
     implementation(project(":core:map:api"))

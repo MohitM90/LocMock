@@ -32,11 +32,14 @@ class DependencyCheckConventionPlugin : Plugin<Project> {
             // Only scan what ends up in the shipped artifacts
             skipConfigurations.set(listOf(
                 "androidLintTool",
+                "debugLintChecksClasspath",
+                "releaseLintChecksClasspath",
                 "debugCompileClasspath",
                 "releaseCompileClasspath",
                 "kotlinAbiValidationCompatClasspath",
                 "kotlinBuildToolsApiClasspath",
                 "kotlinCompilerClasspath",
+                "kotlinCompilerPluginClasspath",
                 "kotlinKlibCommonizerClasspath",
                 "hiltAnnotationProcessorDebug",
                 "hiltAnnotationProcessorRelease",

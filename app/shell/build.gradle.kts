@@ -7,9 +7,15 @@ plugins {
 
 android {
     namespace = "de.mohit.locmock.app.shell"
+    buildFeatures {
+        compose = true
+    }
 }
 
 dependencies {
+    // Compose
+    implementation(platform(libs.androidx.compose.bom))
+
     // Modules
     implementation(project(":core:common"))
     implementation(project(":core:framework"))
