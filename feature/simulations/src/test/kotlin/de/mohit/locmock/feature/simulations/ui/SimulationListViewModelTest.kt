@@ -559,6 +559,47 @@ class SimulationListViewModelTest {
     }
 
     @Test
+    fun `onConfirmDelete keeps a simulation whose start is still reading it`() = runTest(dispatcher) {
+        // Prepare
+        backgroundScope.launch { sut.uiState.collect {} }
+        val read = CompletableDeferred<SimulationDefinition?>()
+        coEvery { simulationRepositoryMock.findById(2) } coAnswers { read.await() }
+        sut.onStartClick(2)
+        sut.onDeleteClick(sut.uiState.value.items[1])
+
+        // Act
+        sut.onConfirmDelete()
+        read.complete(PARK_WALK)
+
+        // Assert
+        assertEquals(SimulationListMessage.DELETE_RUNNING, sut.uiState.value.message)
+        coVerify(exactly = 0) { simulationRepositoryMock.delete(any()) }
+        verify { simulationServiceMock.start(PARK_WALK) }
+    }
+
+    @Test
+    fun `onStartClick does not start a simulation that is being deleted`() = runTest(dispatcher) {
+        // Prepare
+        backgroundScope.launch { sut.uiState.collect {} }
+        val read = CompletableDeferred<SimulationDefinition?>()
+        val deletion = CompletableDeferred<Result<Unit>>()
+        coEvery { simulationRepositoryMock.findById(2) } coAnswers { read.await() }
+        coEvery { simulationRepositoryMock.delete(2) } coAnswers { deletion.await() }
+        sut.onDeleteClick(sut.uiState.value.items[1])
+        sut.onConfirmDelete()
+        sut.onStartClick(2)
+
+        // Act
+        read.complete(PARK_WALK)
+        deletion.complete(Result.success(Unit))
+
+        // Assert
+        verify(exactly = 0) { simulationServiceMock.start(any()) }
+        assertEquals(SimulationListMessage.NOT_FOUND, sut.uiState.value.message)
+        assertNull(sut.uiState.value.dialog)
+    }
+
+    @Test
     fun `onConfirmDelete deletes a simulation while another one is running`() = runTest(dispatcher) {
         // Prepare
         backgroundScope.launch { sut.uiState.collect {} }

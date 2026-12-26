@@ -50,6 +50,9 @@ class SimulationListViewModel @Inject constructor(
     /** The job that starts a simulation and waits for its outcome, or `null`. */
     private var startJob: Job? = null
 
+    /** The ID of the simulation that [startJob] starts, or `null`. */
+    private var startingId: Long? = null
+
     /**
      * The current state of the list. The saved simulations are read once; if reading fails, the
      * state reports it and the read is not retried.
@@ -83,6 +86,7 @@ class SimulationListViewModel @Inject constructor(
      */
     fun onStartClick(id: Long) {
         startJob?.cancel()
+        startingId = id
         startJob = scope.launch {
             val definition: SimulationDefinition? = try {
                 simulationRepository.findById(id)
@@ -93,7 +97,7 @@ class SimulationListViewModel @Inject constructor(
                 showMessage(SimulationListMessage.READ_FAILED)
                 return@launch
             }
-            if (definition == null) {
+            if (definition == null || isBeingDeleted(id)) {
                 showMessage(SimulationListMessage.NOT_FOUND)
                 return@launch
             }
@@ -231,11 +235,21 @@ class SimulationListViewModel @Inject constructor(
         }
     }
 
-    private fun isRunning(id: Long): Boolean = when (val state = simulationService.state.value) {
-        is SimulationState.Preparing -> state.definition.id == id
-        is SimulationState.Active -> state.definition.id == id
-        else -> false
+    /**
+     * Whether the simulation with [id] is starting or running. A start counts from the tap on, so a
+     * simulation whose definition is still being read cannot be deleted either.
+     */
+    private fun isRunning(id: Long): Boolean {
+        if (startingId == id && startJob?.isActive == true) return true
+        return when (val state = simulationService.state.value) {
+            is SimulationState.Preparing -> state.definition.id == id
+            is SimulationState.Active -> state.definition.id == id
+            else -> false
+        }
     }
+
+    private fun isBeingDeleted(id: Long): Boolean =
+        (localState.value.dialog as? SimulationListDialog.Delete)?.let { it.isDeleting && it.simulationId == id } == true
 
     private fun SimulationDefinition.toListItem(sessionState: SimulationState): SimulationListItem? {
         val id = id ?: return null
