@@ -2,8 +2,8 @@ package de.mohit.locmock.data.setup.repositories
 
 import de.mohit.locmock.core.common.di.IoDispatcher
 import de.mohit.locmock.core.common.logging.Logger
+import de.mohit.locmock.data.mocklocation.repositories.MockLocationRepository
 import de.mohit.locmock.data.setup.datasources.DeveloperOptionsSettingsDataSource
-import de.mohit.locmock.data.setup.datasources.MockLocationAppOpsDataSource
 import de.mohit.locmock.data.setup.datasources.PermissionSystemDataSource
 import de.mohit.locmock.data.setup.models.CommonPrerequisite
 import de.mohit.locmock.data.setup.models.SetupRequirement
@@ -29,7 +29,7 @@ import javax.inject.Inject
  */
 class SetupRepository @Inject internal constructor(
     private val permissionDataSource: PermissionSystemDataSource,
-    private val mockLocationAppOpsDataSource: MockLocationAppOpsDataSource,
+    private val mockLocationRepository: MockLocationRepository,
     private val developerOptionsDataSource: DeveloperOptionsSettingsDataSource,
     private val requirements: Set<@JvmSuppressWildcards SetupRequirement>,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
@@ -65,7 +65,7 @@ class SetupRepository @Inject internal constructor(
      */
     suspend fun getSetupState(): SetupState = observeSetupState().first()
 
-    private fun checkCommonPrerequisites(): List<CommonPrerequisite> = CommonPrerequisite.entries.filterNot {
+    private suspend fun checkCommonPrerequisites(): List<CommonPrerequisite> = CommonPrerequisite.entries.filterNot {
         when (it) {
             CommonPrerequisite.PRECISE_LOCATION -> check("precise location") {
                 permissionDataSource.isPreciseLocationGranted()
@@ -74,7 +74,7 @@ class SetupRepository @Inject internal constructor(
                 permissionDataSource.isNotificationPermissionGranted()
             }
             CommonPrerequisite.MOCK_LOCATION_APP -> check("mock location app") {
-                mockLocationAppOpsDataSource.isMockLocationAppSelected()
+                mockLocationRepository.isMockLocationAllowed()
             }
         }
     }
