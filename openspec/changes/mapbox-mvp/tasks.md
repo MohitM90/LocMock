@@ -36,17 +36,17 @@
 
 ## 7. Map API and Mapbox implementations
 
-- [ ] 7.1 Add the `MapContent` contract with its marker, polyline, position and camera models to `:core:map:api` with KDoc, and verify the module compiles
-- [ ] 7.2 Implement `:data:mapbox-token` (DataStore storage, `pk.` prefix check, validation through `tokens/v2`, `MapboxOptions.accessToken` kept in sync) and exclude the token file in the `backup_rules.xml` and `data_extraction_rules.xml` of `:app:mapbox`, and verify unit tests cover `sk.` and malformed rejection, valid, invalid, and network-error outcomes
-- [ ] 7.3 Implement the Mapbox `RoutingRepository` in `:data:routing:mapbox` (driving and walking profiles, polyline6, speed annotations, mapping to `Route` and typed errors, `maxPoints = 25`), and verify unit tests with recorded JSON fixtures cover success, missing speed annotations, `NoRoute`, `401`, and network errors
-- [ ] 7.4 Implement the Mapbox `MapContent` in `:core:map:mapbox` (markers, route line, simulated position, long-press and marker tap events, camera fit, visible logo and attribution), and verify manually on a device that markers, the route, and the attribution render
-- [ ] 7.5 Implement `:feature:mapbox-setup` (token onboarding screen with a link to the Mapbox account and paste support, settings section with masked token, replace, and remove, with their ViewModels), and verify ViewModel unit tests plus a Compose UI instrumented test of the token onboarding using a fake repository
+- [x] 7.1 Add the `MapContent` contract with its marker, polyline, position and camera models to `:core:map:api` with KDoc, and verify the module compiles
+- [x] 7.2 Implement `:data:mapbox-token` (DataStore storage, `pk.` prefix check, validation through `tokens/v2`, `MapboxOptions.accessToken` kept in sync) and exclude the token file in the `backup_rules.xml` and `data_extraction_rules.xml` of `:app:mapbox`, and verify unit tests cover `sk.` and malformed rejection, valid, invalid, and network-error outcomes
+- [x] 7.3 Implement the Mapbox `RoutingRepository` in `:data:routing:mapbox` (driving and walking profiles, polyline6, speed annotations, mapping to `Route` and typed errors, `maxPoints = 25`), and verify unit tests with recorded JSON fixtures cover success, missing speed annotations, `NoRoute`, `401`, and network errors
+- [x] 7.4 Implement the Mapbox `MapContent` in `:core:map:mapbox` (markers, route line, simulated position, long-press and marker tap events, camera fit, visible logo and attribution), and verify the module compiles without warnings; the manual device check that markers, the route, and the attribution render is part of 10.2, because the editor is the first screen that shows the map
+- [x] 7.5 Implement `:feature:mapbox-setup` (token onboarding screen with a link to the Mapbox account and paste support, settings section with masked token, replace, and remove, with their ViewModels), and verify ViewModel unit tests plus a Compose UI instrumented test of the token onboarding using a mocked repository
 
 ## 8. App shell, navigation, and common onboarding
 
 - [ ] 8.1 Implement `:feature:onboarding` (precise location with a permanently-denied fallback to app settings, notifications on API 33+, developer options guidance, mock location app selection with re-check on resume) with its `NavKey`s and entry registration, and verify ViewModel unit tests plus a Compose UI instrumented test of step progression
 - [ ] 8.2 Implement the Navigation 3 shell in `:app:shell` (back stack, entry registration of all features with navigation callbacks, the `ProviderOnboarding` extension point, ViewModel entry decorator, splash-screen start-up gate building the initial back stack from `SetupRepository`), and verify on a device that a revoked permission, mock location app, or token leads back to the right step
-- [ ] 8.3 Implement the provider wiring in `:app:mapbox` (`SetupRequirement`, `ProviderOnboarding`, `ProviderSettingsSection`, `RoutingRepository` and `MapContent` bindings; the `ProviderCommandHandler` follows in 11.3), and verify `gradlew.bat :app:mapbox:assembleDebug` succeeds and onboarding shows the token step after the common steps
+- [ ] 8.3 Implement the provider wiring in `:app:mapbox` (`SetupRequirement`, `ProviderOnboarding`, `ProviderSettingsSection`, `RoutingRepository` and `MapContent` bindings, and calling `MapboxTokenRepository.initialize()` before the start-up gate opens and showing an error instead of opening it when `initialize()` fails; the `ProviderCommandHandler` follows in 11.3), and verify `gradlew.bat :app:mapbox:assembleDebug` succeeds and onboarding shows the token step after the common steps
 
 ## 9. Simulation list (`:feature:simulations`)
 
@@ -55,7 +55,7 @@
 ## 10. Map editor (`:feature:editor`)
 
 - [ ] 10.1 Implement the editor ViewModel (in-memory draft, the long-press sequence source, target, then previous target to waypoint, point limit from `maxPoints`, marker removal with the promotion rules from design.md, static-location state, travel mode, debounced route recomputation, typed routing error messages, multiplier and repeat mode, save with name validation, unsaved-changes detection, start from the draft), and verify unit tests cover each route-planning scenario
-- [ ] 10.2 Implement the editor screen with `MapContent`, the current-location control, the route summary (distance and duration) or static-location hint, the playback controls hidden for static locations, and the save and discard dialogs, with its `NavKey` (optional simulation id) and entry registration, and verify a Compose UI instrumented test of the unsaved-changes dialog using a fake `MapContent`
+- [ ] 10.2 Implement the editor screen with `MapContent`, the current-location control, the route summary (distance and duration) or static-location hint, the playback controls hidden for static locations, and the save and discard dialogs, with its `NavKey` (optional simulation id) and entry registration, and verify a Compose UI instrumented test of the unsaved-changes dialog using a fake `MapContent`, and verify manually on a device with the Mapbox app that markers (a distinct shape per type), the route, the simulated position, and the Mapbox logo and attribution render
 
 ## 11. Foreground service, notification, and ADB (`:feature:remote-control`)
 

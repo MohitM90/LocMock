@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Data extraction rules of the Mapbox app for API 31 and higher. They replace the rules of the
+   app shell. The Mapbox access token is excluded from cloud backups and device transfers, so it
+   never leaves the device.
+   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="datastore/mapbox_token.preferences_pb" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="datastore/mapbox_token.preferences_pb" />
+    </device-transfer>
+</data-extraction-rules>

@@ -1,0 +1,328 @@
+package de.mohit.locmock.core.map.mapbox.ui
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import com.google.gson.JsonPrimitive
+import com.mapbox.geojson.Point
+import com.mapbox.maps.CameraOptions
+import com.mapbox.maps.EdgeInsets
+import com.mapbox.maps.extension.compose.MapboxMap
+import com.mapbox.maps.extension.compose.animation.viewport.MapViewportState
+import com.mapbox.maps.extension.compose.animation.viewport.rememberMapViewportState
+import com.mapbox.maps.extension.compose.annotation.generated.CircleAnnotation
+import com.mapbox.maps.extension.compose.annotation.generated.PointAnnotationGroup
+import com.mapbox.maps.extension.compose.annotation.generated.PolylineAnnotation
+import com.mapbox.maps.plugin.annotation.generated.PointAnnotationOptions
+import com.mapbox.maps.plugin.gestures.OnMapLongClickListener
+import de.mohit.locmock.core.common.geo.GeoPoint
+import de.mohit.locmock.core.map.api.models.CameraTarget
+import de.mohit.locmock.core.map.api.models.MapContentState
+import de.mohit.locmock.core.map.api.models.MapMarker
+import de.mohit.locmock.core.map.api.models.MarkerType
+import de.mohit.locmock.core.map.api.models.SimulatedPosition
+import de.mohit.locmock.core.map.api.ui.MapContent
+import javax.inject.Inject
+import androidx.core.graphics.createBitmap
+
+/**
+ * [MapContent] of the Mapbox app, rendered with the Mapbox Maps SDK.
+ *
+ * Markers differ in shape as well as color (green circle source, amber diamond waypoints, red
+ * square target), so they stay distinguishable with color-vision deficiencies. The route is a blue
+ * line, and the simulated position is an arrow that points in its bearing, or a dot without one.
+ * The Mapbox logo, attribution, compass and scale bar are placed inside the content padding, so
+ * overlaying controls never cover them.
+ */
+class MapboxMapContent @Inject constructor() : MapContent {
+
+    @Composable
+    override fun Map(
+        state: MapContentState,
+        onLongPress: (GeoPoint) -> Unit,
+        onMarkerClick: (MapMarker) -> Unit,
+        contentPadding: PaddingValues,
+        modifier: Modifier,
+    ) {
+        val viewportState = rememberMapViewportState()
+        val currentOnLongPress by rememberUpdatedState(onLongPress)
+        val longClickListener = remember {
+            OnMapLongClickListener { point ->
+                currentOnLongPress(point.toGeoPoint())
+                true
+            }
+        }
+
+        CameraUpdateEffect(state, viewportState, contentPadding)
+
+        MapboxMap(
+            modifier = modifier,
+            compass = { Compass(contentPadding = contentPadding) },
+            scaleBar = { ScaleBar(contentPadding = contentPadding) },
+            logo = { Logo(contentPadding = contentPadding) },
+            attribution = { Attribution(contentPadding = contentPadding) },
+            mapViewportState = viewportState,
+            onMapLongClickListener = longClickListener,
+        ) {
+            state.route?.let { route ->
+                PolylineAnnotation(points = route.points.map { it.toPoint() }) {
+                    lineColor = ROUTE_COLOR
+                    lineWidth = ROUTE_WIDTH
+                    lineBorderColor = Color.White
+                    lineBorderWidth = ROUTE_BORDER_WIDTH
+                }
+            }
+            Markers(state.markers, onMarkerClick)
+            state.simulatedPosition?.let { position ->
+                SimulatedPositionMarker(position, viewportState)
+            }
+        }
+    }
+
+    /**
+     * Renders all markers in one symbol layer and reports taps on them. Each [MarkerType] has its
+     * own shape as well as its own color, so the roles stay distinguishable without color vision.
+     * The markers always show, even where they overlap each other or map labels.
+     */
+    @Composable
+    private fun Markers(markers: List<MapMarker>, onMarkerClick: (MapMarker) -> Unit) {
+        val currentMarkers by rememberUpdatedState(markers)
+        val currentOnMarkerClick by rememberUpdatedState(onMarkerClick)
+        val density = LocalDensity.current
+        val icons = remember(density) { MarkerType.entries.associateWith { createMarkerBitmap(it, density) } }
+        val annotations = remember(markers, icons) {
+            markers.map { marker ->
+                PointAnnotationOptions()
+                    .withPoint(marker.position.toPoint())
+                    .withIconImage(icons.getValue(marker.type))
+                    .withSymbolSortKey(marker.type.sortKey())
+                    .withData(JsonPrimitive(marker.id))
+            }
+        }
+        PointAnnotationGroup(annotations = annotations) {
+            iconAllowOverlap = true
+            iconIgnorePlacement = true
+            interactionsState.onClicked { annotation ->
+                val id = annotation.getData()?.asString
+                val marker = currentMarkers.firstOrNull { it.id == id } ?: return@onClicked false
+                currentOnMarkerClick(marker)
+                true
+            }
+        }
+    }
+
+    /**
+     * Renders the simulated position as an arrow rotated to its bearing relative to the map's
+     * current bearing, or as a dot if it has no bearing.
+     */
+    @Composable
+    private fun SimulatedPositionMarker(position: SimulatedPosition, viewportState: MapViewportState) {
+        val bearing = position.bearingDegrees
+        if (bearing == null) {
+            CircleAnnotation(point = position.position.toPoint()) {
+                circleColor = POSITION_COLOR
+                circleRadius = POSITION_DOT_RADIUS
+                circleStrokeColor = Color.White
+                circleStrokeWidth = POSITION_STROKE_WIDTH
+            }
+            return
+        }
+        val density = LocalDensity.current
+        val arrow = remember(density) { createArrowBitmap(density) }
+        val mapBearing = viewportState.cameraState?.bearing ?: 0.0
+        val annotation = PointAnnotationOptions()
+            .withPoint(position.position.toPoint())
+            .withIconImage(arrow)
+            .withIconRotate(bearing - mapBearing)
+        PointAnnotationGroup(annotations = listOf(annotation)) {
+            iconAllowOverlap = true
+            iconIgnorePlacement = true
+        }
+    }
+
+    /**
+     * Applies the [MapContentState.cameraUpdate] once per new id. The applied id survives
+     * configuration changes, so rotating the device does not move the camera back.
+     *
+     * The SDK keeps the camera padding until it is set again, so every update sets it explicitly:
+     * a centered point uses the [contentPadding] as camera padding, so it lands in the middle of
+     * the area the overlays leave visible. Fitting several points keeps them clear of the
+     * overlays through the fit padding instead, so the camera padding is reset to zero.
+     */
+    @Composable
+    private fun CameraUpdateEffect(
+        state: MapContentState,
+        viewportState: MapViewportState,
+        contentPadding: PaddingValues,
+    ) {
+        val cameraUpdate = state.cameraUpdate
+        var appliedId by rememberSaveable { mutableStateOf<Long?>(null) }
+        val density = LocalDensity.current
+        val layoutDirection = LocalLayoutDirection.current
+        val currentPadding by rememberUpdatedState(contentPadding)
+        LaunchedEffect(cameraUpdate?.id) {
+            if (cameraUpdate == null || cameraUpdate.id == appliedId) return@LaunchedEffect
+            appliedId = cameraUpdate.id
+            val visibleArea = currentPadding.toEdgeInsets(density, layoutDirection, margin = 0.dp)
+            val camera = when (val target = cameraUpdate.target) {
+                is CameraTarget.Center -> CameraOptions.Builder()
+                    .center(target.point.toPoint())
+                    .padding(visibleArea)
+                    .apply { target.zoom?.let { zoom(it) } }
+                    .build()
+                is CameraTarget.Fit -> if (target.points.size == 1) {
+                    CameraOptions.Builder()
+                        .center(target.points.single().toPoint())
+                        .padding(visibleArea)
+                        .zoom(SINGLE_POINT_ZOOM)
+                        .build()
+                } else {
+                    viewportState.cameraForCoordinates(
+                        coordinates = target.points.map { it.toPoint() },
+                        camera = CameraOptions.Builder()
+                            .bearing(0.0)
+                            .pitch(0.0)
+                            .padding(NO_PADDING)
+                            .build(),
+                        coordinatesPadding = currentPadding.toEdgeInsets(density, layoutDirection, margin = FIT_MARGIN),
+                        maxZoom = MAX_FIT_ZOOM,
+                        offset = null,
+                    ).toBuilder().padding(NO_PADDING).build()
+                }
+            }
+            viewportState.easeTo(camera)
+        }
+    }
+
+    private fun PaddingValues.toEdgeInsets(density: Density, layoutDirection: LayoutDirection, margin: Dp): EdgeInsets =
+        with(density) {
+            val marginPx = margin.toPx().toDouble()
+            EdgeInsets(
+                calculateTopPadding().toPx() + marginPx,
+                calculateLeftPadding(layoutDirection).toPx() + marginPx,
+                calculateBottomPadding().toPx() + marginPx,
+                calculateRightPadding(layoutDirection).toPx() + marginPx,
+            )
+        }
+
+    private fun MarkerType.color(): Color = when (this) {
+        MarkerType.SOURCE -> SOURCE_COLOR
+        MarkerType.WAYPOINT -> WAYPOINT_COLOR
+        MarkerType.TARGET -> TARGET_COLOR
+    }
+
+    /** Draws source and target above waypoints where markers overlap. */
+    private fun MarkerType.sortKey(): Double = when (this) {
+        MarkerType.WAYPOINT -> 0.0
+        MarkerType.SOURCE, MarkerType.TARGET -> 1.0
+    }
+
+    /**
+     * Draws the marker of [type] in its color and shape, with a white outline so it stays visible
+     * on any map: a circle for the source, a diamond for waypoints and a square for the target.
+     */
+    private fun createMarkerBitmap(type: MarkerType, density: Density): Bitmap {
+        val size = with(density) { MARKER_SIZE.toPx() }
+        val stroke = with(density) { MARKER_STROKE_WIDTH.toPx() }
+        val bitmap = createBitmap(size.toInt(), size.toInt())
+        val center = size / 2
+        val extent = center - stroke
+        val path = Path().apply {
+            when (type) {
+                MarkerType.SOURCE -> addCircle(center, center, extent, Path.Direction.CW)
+                MarkerType.WAYPOINT -> {
+                    moveTo(center, center - extent)
+                    lineTo(center + extent, center)
+                    lineTo(center, center + extent)
+                    lineTo(center - extent, center)
+                    close()
+                }
+                MarkerType.TARGET -> {
+                    val half = extent * SQUARE_EXTENT_RATIO
+                    addRect(center - half, center - half, center + half, center + half, Path.Direction.CW)
+                }
+            }
+        }
+        val canvas = Canvas(bitmap)
+        canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = type.color().toArgb() })
+        canvas.drawPath(
+            path,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeJoin = Paint.Join.ROUND
+                strokeWidth = stroke
+                color = android.graphics.Color.WHITE
+            },
+        )
+        return bitmap
+    }
+
+    /** Draws an arrow that points north, with a white outline so it stays visible on any map. */
+    private fun createArrowBitmap(density: Density): Bitmap {
+        val size = with(density) { ARROW_SIZE.toPx() }.toInt()
+        val bitmap = createBitmap(size, size)
+        val path = Path().apply {
+            moveTo(size * 0.5f, size * 0.08f)
+            lineTo(size * 0.88f, size * 0.9f)
+            lineTo(size * 0.5f, size * 0.7f)
+            lineTo(size * 0.12f, size * 0.9f)
+            close()
+        }
+        val canvas = Canvas(bitmap)
+        canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = POSITION_COLOR.toArgb() })
+        canvas.drawPath(
+            path,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeJoin = Paint.Join.ROUND
+                strokeWidth = size * ARROW_STROKE_RATIO
+                color = android.graphics.Color.WHITE
+            },
+        )
+        return bitmap
+    }
+
+    private fun GeoPoint.toPoint(): Point = Point.fromLngLat(longitude, latitude)
+
+    private fun Point.toGeoPoint(): GeoPoint = GeoPoint(latitude = latitude(), longitude = longitude())
+
+    private companion object {
+        val SOURCE_COLOR = Color(0xFF2E7D32)
+        val WAYPOINT_COLOR = Color(0xFFFFA000)
+        val TARGET_COLOR = Color(0xFFC62828)
+        val ROUTE_COLOR = Color(0xFF1E88E5)
+        val POSITION_COLOR = Color(0xFF0D47A1)
+        val ARROW_SIZE = 32.dp
+        val FIT_MARGIN = 48.dp
+        val NO_PADDING = EdgeInsets(0.0, 0.0, 0.0, 0.0)
+        val MARKER_SIZE = 24.dp
+        val MARKER_STROKE_WIDTH = 2.dp
+        const val ARROW_STROKE_RATIO = 0.06f
+        const val POSITION_STROKE_WIDTH = 2.0
+        const val POSITION_DOT_RADIUS = 8.0
+        const val SQUARE_EXTENT_RATIO = 0.8f
+        const val ROUTE_WIDTH = 5.0
+        const val ROUTE_BORDER_WIDTH = 1.5
+        const val SINGLE_POINT_ZOOM = 15.0
+        const val MAX_FIT_ZOOM = 17.0
+    }
+}

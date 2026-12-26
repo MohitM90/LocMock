@@ -1,0 +1,30 @@
+{
+  "code": "Ok",
+  "uuid": "fixture-walking-missing-speed",
+  "waypoints": [
+    {"name": "Start", "location": [13.404954, 52.520008], "distance": 1.2},
+    {"name": "End", "location": [13.41, 52.523], "distance": 0.5}
+  ],
+  "routes": [
+    {
+      "weight_name": "pedestrian",
+      "weight": 250.0,
+      "distance": 300.0,
+      "duration": 240.0,
+      "geometry": "ocqdcBspdqX_}@k`Aw|Aw|Ag^g{C",
+      "legs": [
+        {
+          "summary": "Rathausstraße",
+          "weight": 250.0,
+          "distance": 300.0,
+          "duration": 240.0,
+          "steps": [],
+          "via_waypoints": [],
+          "annotation": {
+            "distance": [130.0, 220.0, 150.0]
+          }
+        }
+      ]
+    }
+  ]
+}

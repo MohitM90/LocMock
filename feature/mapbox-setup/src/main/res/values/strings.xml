@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mapbox_token_onboarding_title">Mapbox access token</string>
+    <string name="mapbox_token_onboarding_description">LocMock shows maps and plans routes with Mapbox. Create a free public access token (it starts with \"pk.\") in your Mapbox account and enter it here. Your API usage counts against your own account.</string>
+    <string name="mapbox_token_open_account">Open Mapbox account</string>
+    <string name="mapbox_token_input_label">Public access token</string>
+    <string name="mapbox_token_paste">Paste</string>
+    <string name="mapbox_token_save">Save token</string>
+    <string name="mapbox_token_validating">Checking token…</string>
+
+    <string name="mapbox_token_error_secret">This is a secret token (sk.). Secret tokens must never be put into an app. Enter a public token (pk.) instead.</string>
+    <string name="mapbox_token_error_not_public">This is not a Mapbox public token. Public tokens start with \"pk.\".</string>
+    <string name="mapbox_token_error_invalid">Mapbox reported this token as invalid. Check that it is complete and not revoked.</string>
+    <string name="mapbox_token_error_network">The token could not be checked because there is no network connection. Try again.</string>
+    <string name="mapbox_token_error_unavailable">The Mapbox token service is unavailable. Try again later.</string>
+    <string name="mapbox_token_error_storage">The token could not be saved on the device. Try again.</string>
+
+    <string name="mapbox_token_settings_title">Mapbox</string>
+    <string name="mapbox_token_settings_token_label">Access token</string>
+    <string name="mapbox_token_settings_no_token">No token stored</string>
+    <string name="mapbox_token_settings_read_error">The stored token could not be read. Restart the app.</string>
+    <string name="mapbox_token_settings_replace">Replace</string>
+    <string name="mapbox_token_settings_remove">Remove</string>
+    <string name="mapbox_token_settings_replace_title">Replace access token</string>
+    <string name="mapbox_token_settings_remove_title">Remove access token?</string>
+    <string name="mapbox_token_settings_remove_message">Maps and routes are unavailable until you enter a new token.</string>
+</resources>
