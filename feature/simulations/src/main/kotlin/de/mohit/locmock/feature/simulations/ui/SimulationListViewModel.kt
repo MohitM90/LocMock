@@ -50,8 +50,8 @@ class SimulationListViewModel @Inject constructor(
     /** The job that starts a simulation and waits for its outcome, or `null`. */
     private var startJob: Job? = null
 
-    /** The ID of the simulation that [startJob] starts, or `null`. */
-    private var startingId: Long? = null
+    /** Counts start requests, so a replaced request does not clear the pending start of its successor. */
+    private var startRequest = 0
 
     /**
      * The current state of the list. The saved simulations are read once; if reading fails, the
@@ -62,7 +62,7 @@ class SimulationListViewModel @Inject constructor(
             SimulationListUiState(
                 isLoading = false,
                 isLoadFailed = simulations == null,
-                items = simulations.orEmpty().mapNotNull { it.toListItem(sessionState) },
+                items = simulations.orEmpty().mapNotNull { it.toListItem(sessionState, local.pendingStartId) },
                 dialog = local.dialog,
                 message = local.message,
             )
@@ -80,28 +80,28 @@ class SimulationListViewModel @Inject constructor(
     /**
      * Starts the saved simulation with [id] with its saved speed multiplier and repeat mode,
      * replacing any running simulation. If it cannot be started, e.g. because its route cannot be
-     * computed, [SimulationListUiState.message] shows the reason.
+     * computed, [SimulationListUiState.message] shows the reason. From the tap until the session
+     * takes over, the simulation is listed as starting. A simulation that is being deleted is not
+     * started. Deleting refuses a simulation whose start is pending, so checking before the read is
+     * enough.
      *
      * @param id The ID of the saved simulation.
      */
     fun onStartClick(id: Long) {
+        if (isBeingDeleted(id)) {
+            showMessage(SimulationListMessage.NOT_FOUND)
+            return
+        }
         startJob?.cancel()
-        startingId = id
+        val request = ++startRequest
+        localState.update { it.copy(pendingStartId = id) }
         startJob = scope.launch {
-            val definition: SimulationDefinition? = try {
-                simulationRepository.findById(id)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Logger.e(e) { "Reading the simulation to start failed" }
-                showMessage(SimulationListMessage.READ_FAILED)
-                return@launch
+            val definition = try {
+                findForStart(id)?.also { simulationService.start(it) } ?: return@launch
+            } finally {
+                // The session state shows the start from here on; a canceled or failed read ends it.
+                if (request == startRequest) localState.update { it.copy(pendingStartId = null) }
             }
-            if (definition == null || isBeingDeleted(id)) {
-                showMessage(SimulationListMessage.NOT_FOUND)
-                return@launch
-            }
-            simulationService.start(definition)
             // Structural equality: the state flow keeps an equal earlier state, which may hold another
             // copy of the same definition, e.g. after a repeated tap.
             val outcome = simulationService.state.first { state ->
@@ -113,10 +113,31 @@ class SimulationListViewModel @Inject constructor(
         }
     }
 
-    /** Stops the running simulation. */
+    /** Stops the running simulation and cancels a start whose simulation is still being read. */
     fun onStopClick() {
         startJob?.cancel()
         simulationService.stop()
+    }
+
+    /**
+     * Reads the simulation with [id] to start it. If it cannot be read or no longer exists,
+     * [SimulationListUiState.message] shows why.
+     *
+     * @param id The ID of the saved simulation.
+     * @return The simulation, or `null` if it cannot be started.
+     */
+    private suspend fun findForStart(id: Long): SimulationDefinition? {
+        val definition: SimulationDefinition? = try {
+            simulationRepository.findById(id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Logger.e(e) { "Reading the simulation to start failed" }
+            showMessage(SimulationListMessage.READ_FAILED)
+            return null
+        }
+        if (definition == null) showMessage(SimulationListMessage.NOT_FOUND)
+        return definition
     }
 
     /**
@@ -240,8 +261,7 @@ class SimulationListViewModel @Inject constructor(
      * simulation whose definition is still being read cannot be deleted either.
      */
     private fun isRunning(id: Long): Boolean {
-        if (startingId == id && startJob?.isActive == true) return true
-        return when (val state = simulationService.state.value) {
+        return localState.value.pendingStartId == id || when (val state = simulationService.state.value) {
             is SimulationState.Preparing -> state.definition.id == id
             is SimulationState.Active -> state.definition.id == id
             else -> false
@@ -251,11 +271,12 @@ class SimulationListViewModel @Inject constructor(
     private fun isBeingDeleted(id: Long): Boolean =
         (localState.value.dialog as? SimulationListDialog.Delete)?.let { it.isDeleting && it.simulationId == id } == true
 
-    private fun SimulationDefinition.toListItem(sessionState: SimulationState): SimulationListItem? {
+    private fun SimulationDefinition.toListItem(sessionState: SimulationState, pendingStartId: Long?): SimulationListItem? {
         val id = id ?: return null
         val runState = when (sessionState) {
-            is SimulationState.Preparing if sessionState.definition.id == id -> SimulationRunState.STARTING
             is SimulationState.Active if sessionState.definition.id == id -> SimulationRunState.RUNNING
+            is SimulationState.Preparing if sessionState.definition.id == id -> SimulationRunState.STARTING
+            else if pendingStartId == id -> SimulationRunState.STARTING
             else -> SimulationRunState.IDLE
         }
         return SimulationListItem(
@@ -289,9 +310,11 @@ class SimulationListViewModel @Inject constructor(
      *
      * @property dialog The open dialog, or `null`.
      * @property message The message to show, or `null`.
+     * @property pendingStartId The ID of the simulation whose start is still reading it, or `null`.
      */
     private data class LocalState(
         val dialog: SimulationListDialog? = null,
         val message: SimulationListMessage? = null,
+        val pendingStartId: Long? = null,
     )
 }

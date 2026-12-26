@@ -172,6 +172,70 @@ class SimulationListViewModelTest {
     }
 
     @Test
+    fun `onStartClick marks the simulation as starting while it is read`() = runTest(dispatcher) {
+        // Prepare
+        backgroundScope.launch { sut.uiState.collect {} }
+        val read = CompletableDeferred<SimulationDefinition?>()
+        coEvery { simulationRepositoryMock.findById(2) } coAnswers { read.await() }
+
+        // Act
+        sut.onStartClick(2)
+
+        // Assert
+        assertEquals(SimulationRunState.STARTING, sut.uiState.value.items[1].runState)
+        verify(exactly = 0) { simulationServiceMock.start(any()) }
+    }
+
+    @Test
+    fun `onStartClick marks only the latest of two pending starts as starting`() = runTest(dispatcher) {
+        // Prepare
+        backgroundScope.launch { sut.uiState.collect {} }
+        coEvery { simulationRepositoryMock.findById(any()) } coAnswers { CompletableDeferred<SimulationDefinition?>().await() }
+        sut.onStartClick(1)
+
+        // Act
+        sut.onStartClick(2)
+
+        // Assert
+        assertEquals(
+            listOf(SimulationRunState.IDLE, SimulationRunState.STARTING, SimulationRunState.IDLE),
+            sut.uiState.value.items.map { it.runState },
+        )
+    }
+
+    @Test
+    fun `onStartClick shows the simulation as idle when it cannot be read`() = runTest(dispatcher) {
+        // Prepare
+        backgroundScope.launch { sut.uiState.collect {} }
+        val read = CompletableDeferred<SimulationDefinition?>()
+        coEvery { simulationRepositoryMock.findById(2) } coAnswers { read.await() }
+        sut.onStartClick(2)
+
+        // Act
+        read.complete(null)
+
+        // Assert
+        assertTrue(sut.uiState.value.items.all { it.runState == SimulationRunState.IDLE })
+    }
+
+    @Test
+    fun `onStopClick cancels a start whose simulation is still read`() = runTest(dispatcher) {
+        // Prepare
+        backgroundScope.launch { sut.uiState.collect {} }
+        val read = CompletableDeferred<SimulationDefinition?>()
+        coEvery { simulationRepositoryMock.findById(2) } coAnswers { read.await() }
+        sut.onStartClick(2)
+
+        // Act
+        sut.onStopClick()
+        read.complete(PARK_WALK)
+
+        // Assert
+        assertTrue(sut.uiState.value.items.all { it.runState == SimulationRunState.IDLE })
+        verify(exactly = 0) { simulationServiceMock.start(any()) }
+    }
+
+    @Test
     fun `onStartClick shows no message once the simulation runs`() = runTest(dispatcher) {
         // Prepare
         backgroundScope.launch { sut.uiState.collect {} }
@@ -581,23 +645,44 @@ class SimulationListViewModelTest {
     fun `onStartClick does not start a simulation that is being deleted`() = runTest(dispatcher) {
         // Prepare
         backgroundScope.launch { sut.uiState.collect {} }
-        val read = CompletableDeferred<SimulationDefinition?>()
         val deletion = CompletableDeferred<Result<Unit>>()
-        coEvery { simulationRepositoryMock.findById(2) } coAnswers { read.await() }
+        coEvery { simulationRepositoryMock.findById(2) } returns PARK_WALK
         coEvery { simulationRepositoryMock.delete(2) } coAnswers { deletion.await() }
         sut.onDeleteClick(sut.uiState.value.items[1])
         sut.onConfirmDelete()
-        sut.onStartClick(2)
 
         // Act
-        read.complete(PARK_WALK)
+        sut.onStartClick(2)
         deletion.complete(Result.success(Unit))
 
         // Assert
         verify(exactly = 0) { simulationServiceMock.start(any()) }
+        coVerify(exactly = 0) { simulationRepositoryMock.findById(any()) }
         assertEquals(SimulationListMessage.NOT_FOUND, sut.uiState.value.message)
         assertNull(sut.uiState.value.dialog)
     }
+
+    @Test
+    fun `onStartClick does not start a deleted simulation when the deletion finishes before the read`() =
+        runTest(dispatcher) {
+            // Prepare
+            backgroundScope.launch { sut.uiState.collect {} }
+            val read = CompletableDeferred<SimulationDefinition?>()
+            val deletion = CompletableDeferred<Result<Unit>>()
+            coEvery { simulationRepositoryMock.findById(2) } coAnswers { read.await() }
+            coEvery { simulationRepositoryMock.delete(2) } coAnswers { deletion.await() }
+            sut.onDeleteClick(sut.uiState.value.items[1])
+            sut.onConfirmDelete()
+            sut.onStartClick(2)
+
+            // Act
+            deletion.complete(Result.success(Unit))
+            read.complete(PARK_WALK)
+
+            // Assert
+            verify(exactly = 0) { simulationServiceMock.start(any()) }
+            assertNull(sut.uiState.value.dialog)
+        }
 
     @Test
     fun `onConfirmDelete deletes a simulation while another one is running`() = runTest(dispatcher) {
