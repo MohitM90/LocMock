@@ -99,7 +99,14 @@ internal fun LocMockNavigation(
                 val selected = destination.key == currentKey
                 NavigationSuiteItem(
                     selected = selected,
-                    onClick = { backStack.navigateToTopLevel(destination.key) },
+                    // The navigation stays clickable while it slides out. Taps that arrive after the
+                    // screen left the top level (e.g. for a required onboarding) must not replace it.
+                    onClick = {
+                        val shownKey = backStack.lastOrNull()
+                        if (TopLevelDestination.entries.any { it.key == shownKey }) {
+                            backStack.navigateToTopLevel(destination.key)
+                        }
+                    },
                     icon = {
                         Icon(
                             painter = painterResource(if (selected) destination.selectedIcon else destination.icon),

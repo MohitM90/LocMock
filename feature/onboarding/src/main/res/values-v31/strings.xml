@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12 added the "Use precise location" switch. -->
+    <string name="onboarding_location_denied">Precise location can no longer be requested here. Open the app settings, choose Permissions › Location, and select \"Allow only while using the app\" with \"Use precise location\" turned on.</string>
+</resources>

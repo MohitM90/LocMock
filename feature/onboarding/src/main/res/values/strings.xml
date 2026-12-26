@@ -6,7 +6,7 @@
     <string name="onboarding_location_title">Allow precise location</string>
     <string name="onboarding_location_description">LocMock needs precise location to replace your device\'s location with the simulated one. Approximate location is not enough.</string>
     <string name="onboarding_location_grant">Allow precise location</string>
-    <string name="onboarding_location_denied">Precise location can no longer be requested here. Open the app settings, choose Permissions › Location, and select \"Allow only while using the app\" with \"Use precise location\" turned on.</string>
+    <string name="onboarding_location_denied">Precise location can no longer be requested here. Open the app settings, choose Permissions, and turn on Location.</string>
 
     <string name="onboarding_notifications_title">Allow notifications</string>
     <string name="onboarding_notifications_description">While a simulation runs, LocMock shows a notification from which you can pause, change the speed, or stop it.</string>

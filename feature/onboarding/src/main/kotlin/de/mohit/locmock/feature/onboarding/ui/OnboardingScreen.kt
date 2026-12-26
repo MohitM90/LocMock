@@ -70,17 +70,23 @@ fun OnboardingRoot(
         if (uiState.isComplete) currentOnCommonSetupComplete()
     }
 
+    // A canceled request (e.g. interrupted by a configuration change) returns no result for the
+    // permission. It is ignored, because the rationale flag cannot tell it apart from a permanent
+    // denial and the permission can still be requested.
     val locationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        val granted = result[Manifest.permission.ACCESS_FINE_LOCATION] ?: return@rememberLauncherForActivityResult
         viewModel.onPermissionResult(
-            granted = result[Manifest.permission.ACCESS_FINE_LOCATION] == true,
+            granted = granted,
             canRequestAgain = activity?.shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) ?: true,
         )
     }
-    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    // RequestPermission reports a canceled request as denied, so the result map is used instead.
+    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return@rememberLauncherForActivityResult
+        val granted = result[Manifest.permission.POST_NOTIFICATIONS] ?: return@rememberLauncherForActivityResult
         viewModel.onPermissionResult(
             granted = granted,
-            canRequestAgain = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                activity?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) ?: true,
+            canRequestAgain = activity?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) ?: true,
         )
     }
 
@@ -92,7 +98,7 @@ fun OnboardingRoot(
         },
         onRequestNotifications = {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                notificationLauncher.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
             }
         },
         onOpenAppSettings = { SystemSettings.openAppDetails(context) },
