@@ -13,12 +13,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import de.mohit.locmock.app.shell.navigation.LocMockNavigation
 import de.mohit.locmock.app.shell.providers.ProviderOnboarding
 import de.mohit.locmock.app.shell.ui.MainUiState
 import de.mohit.locmock.app.shell.ui.MainViewModel
-import de.mohit.locmock.app.shell.ui.StartupErrorScreen
-import de.mohit.locmock.app.shell.ui.StartupProgressScreen
+import de.mohit.locmock.app.shell.ui.compose.StartupErrorScreen
+import de.mohit.locmock.app.shell.ui.compose.StartupProgressScreen
+import de.mohit.locmock.app.shell.ui.compose.navigation.LocMockNavigation
 import de.mohit.locmock.core.common.annotations.ExcludeFromJacocoGeneratedReport
 import de.mohit.locmock.core.common.logging.Logger
 import de.mohit.locmock.core.ui.compose.theme.LocMockTheme

@@ -31,6 +31,9 @@ internal val JACOCO_EXCLUSIONS = listOf(
     "**/*ComponentTreeDeps*.class",
     "**/dagger/hilt/**",
     "hilt_aggregated_deps/**",
+    // Room generated
+    "**/*_Impl.class",
+    $$$"**/*_Impl$*.class",
     // Jetpack Compose generated
     "**/ComposableSingletons*",
     $$$"**/*$$ExternalSynthetic*",

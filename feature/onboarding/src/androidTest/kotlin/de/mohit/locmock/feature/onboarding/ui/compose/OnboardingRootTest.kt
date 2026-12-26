@@ -1,4 +1,4 @@
-package de.mohit.locmock.feature.onboarding.ui
+package de.mohit.locmock.feature.onboarding.ui.compose
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
@@ -10,6 +10,7 @@ import de.mohit.locmock.data.setup.models.CommonPrerequisite
 import de.mohit.locmock.data.setup.models.SetupState
 import de.mohit.locmock.data.setup.repositories.SetupRepository
 import de.mohit.locmock.feature.onboarding.R
+import de.mohit.locmock.feature.onboarding.ui.OnboardingViewModel
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope

@@ -1,4 +1,4 @@
-package de.mohit.locmock.feature.mapboxsetup.ui.settings
+package de.mohit.locmock.feature.mapboxsetup.ui.compose.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,7 +21,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.mohit.locmock.feature.mapboxsetup.R
-import de.mohit.locmock.feature.mapboxsetup.ui.components.TokenEntryForm
+import de.mohit.locmock.feature.mapboxsetup.ui.compose.components.TokenEntryForm
+import de.mohit.locmock.feature.mapboxsetup.ui.settings.MapboxTokenSettingsDialog
+import de.mohit.locmock.feature.mapboxsetup.ui.settings.MapboxTokenSettingsUiState
+import de.mohit.locmock.feature.mapboxsetup.ui.settings.MapboxTokenSettingsViewModel
 import de.mohit.locmock.core.ui.R as CoreUiR
 
 /**

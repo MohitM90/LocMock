@@ -1,4 +1,4 @@
-package de.mohit.locmock.app.shell.navigation
+package de.mohit.locmock.app.shell.ui.compose.navigation
 
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.slideInHorizontally
@@ -29,6 +29,9 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import de.mohit.locmock.app.shell.navigation.TopLevelDestination
+import de.mohit.locmock.app.shell.navigation.navigateToTopLevel
+import de.mohit.locmock.app.shell.navigation.showRequiredFlow
 import de.mohit.locmock.app.shell.providers.ProviderOnboarding
 import de.mohit.locmock.feature.editor.navigation.EditorKey
 import de.mohit.locmock.feature.editor.navigation.editorEntries
@@ -38,7 +41,7 @@ import de.mohit.locmock.feature.settings.navigation.settingsEntries
 import de.mohit.locmock.feature.settings.providers.ProviderSettingsSection
 import de.mohit.locmock.feature.simulations.navigation.SimulationListKey
 import de.mohit.locmock.feature.simulations.navigation.simulationsEntries
-import de.mohit.locmock.feature.simulations.ui.NewSimulationButton
+import de.mohit.locmock.feature.simulations.ui.compose.NewSimulationButton
 
 /**
  * The app's navigation. Owns the back stack, registers the destinations of every feature and of

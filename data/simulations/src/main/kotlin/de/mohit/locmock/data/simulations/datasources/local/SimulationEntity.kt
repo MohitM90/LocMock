@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import de.mohit.locmock.core.common.annotations.ExcludeFromJacocoGeneratedReport
 
 /**
  * A saved simulation as stored in the `simulations` table. Only user input is stored; no route data.
@@ -21,6 +22,7 @@ import androidx.room.PrimaryKey
  * @property createdAt Creation time in milliseconds since the epoch.
  * @property modifiedAt Last modification time in milliseconds since the epoch.
  */
+@ExcludeFromJacocoGeneratedReport
 @Entity(
     tableName = "simulations",
     indices = [Index(value = ["normalized_name"], unique = true)],

@@ -1,4 +1,4 @@
-package de.mohit.locmock.feature.settings.ui
+package de.mohit.locmock.feature.settings.ui.compose
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -27,7 +26,6 @@ import de.mohit.locmock.feature.settings.providers.ProviderSettingsSection
  * @param providerSection The provider's settings section, or `null` if the provider app has none.
  * @param modifier The modifier for the screen.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(providerSection: ProviderSettingsSection?, modifier: Modifier = Modifier) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()

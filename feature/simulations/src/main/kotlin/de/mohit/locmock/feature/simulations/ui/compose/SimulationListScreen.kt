@@ -1,4 +1,4 @@
-package de.mohit.locmock.feature.simulations.ui
+package de.mohit.locmock.feature.simulations.ui.compose
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize

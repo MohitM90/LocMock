@@ -1,4 +1,4 @@
-package de.mohit.locmock.feature.mapboxsetup.ui.components
+package de.mohit.locmock.feature.mapboxsetup.ui.compose.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

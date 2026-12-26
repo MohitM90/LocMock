@@ -4,7 +4,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import de.mohit.locmock.app.mapbox.providers.MapboxProviderSettingsSection
+import de.mohit.locmock.app.mapbox.ui.compose.providers.MapboxProviderSettingsSection
 import de.mohit.locmock.feature.settings.providers.ProviderSettingsSection
 
 /** Provides the Mapbox implementations of extension points that a provider app may leave empty. */

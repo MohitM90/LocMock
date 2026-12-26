@@ -1,5 +1,6 @@
 package de.mohit.locmock.feature.onboarding.ui
 
+import de.mohit.locmock.core.common.annotations.ExcludeFromJacocoGeneratedReport
 import de.mohit.locmock.data.setup.models.CommonPrerequisite
 
 /**
@@ -13,6 +14,7 @@ import de.mohit.locmock.data.setup.models.CommonPrerequisite
  * be requested through the system dialog, so the user has to grant it in the app's system settings.
  * @property isComplete `true` once every common prerequisite is met and the onboarding can be left.
  */
+@ExcludeFromJacocoGeneratedReport
 data class OnboardingUiState(
     val step: CommonPrerequisite? = null,
     val developerOptionsEnabled: Boolean = false,

@@ -1,5 +1,7 @@
 package de.mohit.locmock.core.map.api.models
 
+import de.mohit.locmock.core.common.annotations.ExcludeFromJacocoGeneratedReport
+
 /**
  * Everything a [de.mohit.locmock.core.map.api.ui.MapContent] renders.
  *
@@ -9,6 +11,7 @@ package de.mohit.locmock.core.map.api.models
  * @property cameraUpdate The latest camera instruction, or `null` to leave the camera where the
  * user moved it. An instruction is applied once, when its [CameraUpdate.id] changes.
  */
+@ExcludeFromJacocoGeneratedReport
 data class MapContentState(
     val markers: List<MapMarker> = emptyList(),
     val route: MapPolyline? = null,

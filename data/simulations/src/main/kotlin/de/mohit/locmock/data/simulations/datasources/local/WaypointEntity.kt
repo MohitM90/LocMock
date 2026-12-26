@@ -3,6 +3,7 @@ package de.mohit.locmock.data.simulations.datasources.local
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import de.mohit.locmock.core.common.annotations.ExcludeFromJacocoGeneratedReport
 
 /**
  * A waypoint of a saved simulation as stored in the `waypoints` table. Waypoints are deleted
@@ -13,6 +14,7 @@ import androidx.room.ForeignKey
  * @property latitude Latitude in degrees.
  * @property longitude Longitude in degrees.
  */
+@ExcludeFromJacocoGeneratedReport
 @Entity(
     tableName = "waypoints",
     primaryKeys = ["simulation_id", "position"],

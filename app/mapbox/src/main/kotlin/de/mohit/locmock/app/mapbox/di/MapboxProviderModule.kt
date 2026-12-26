@@ -11,7 +11,7 @@ import de.mohit.locmock.app.mapbox.providers.MapboxTokenSetupRequirement
 import de.mohit.locmock.app.shell.providers.ProviderInitializer
 import de.mohit.locmock.app.shell.providers.ProviderOnboarding
 import de.mohit.locmock.core.map.api.ui.MapContent
-import de.mohit.locmock.core.map.mapbox.ui.MapboxMapContent
+import de.mohit.locmock.core.map.mapbox.ui.compose.MapboxMapContent
 import de.mohit.locmock.data.routing.api.repositories.RoutingRepository
 import de.mohit.locmock.data.routing.mapbox.repositories.MapboxRoutingRepository
 import de.mohit.locmock.data.setup.models.SetupRequirement

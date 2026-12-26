@@ -1,4 +1,4 @@
-package de.mohit.locmock.core.map.mapbox.ui
+package de.mohit.locmock.core.map.mapbox.ui.compose
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.createBitmap
 import com.google.gson.JsonPrimitive
 import com.mapbox.geojson.Point
 import com.mapbox.maps.CameraOptions
@@ -42,7 +43,6 @@ import de.mohit.locmock.core.map.api.models.MarkerType
 import de.mohit.locmock.core.map.api.models.SimulatedPosition
 import de.mohit.locmock.core.map.api.ui.MapContent
 import javax.inject.Inject
-import androidx.core.graphics.createBitmap
 
 /**
  * [MapContent] of the Mapbox app, rendered with the Mapbox Maps SDK.

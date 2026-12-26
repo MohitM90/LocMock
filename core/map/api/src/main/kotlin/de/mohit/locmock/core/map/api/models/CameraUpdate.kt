@@ -1,5 +1,6 @@
 package de.mohit.locmock.core.map.api.models
 
+import de.mohit.locmock.core.common.annotations.ExcludeFromJacocoGeneratedReport
 import de.mohit.locmock.core.common.geo.GeoPoint
 
 /**
@@ -12,6 +13,7 @@ import de.mohit.locmock.core.common.geo.GeoPoint
  * @property id Distinguishes this instruction from the previous one.
  * @property target Where the camera moves.
  */
+@ExcludeFromJacocoGeneratedReport
 data class CameraUpdate(
     val id: Long,
     val target: CameraTarget,
@@ -39,5 +41,6 @@ sealed interface CameraTarget {
      * @property point The new center of the map.
      * @property zoom The zoom level to apply, or `null` to keep the current one.
      */
+    @ExcludeFromJacocoGeneratedReport
     data class Center(val point: GeoPoint, val zoom: Double? = null) : CameraTarget
 }

@@ -1,5 +1,6 @@
 package de.mohit.locmock.core.simulation.engine
 
+import de.mohit.locmock.core.common.annotations.ExcludeFromJacocoGeneratedReport
 import de.mohit.locmock.core.common.geo.GeoPoint
 
 /**
@@ -145,6 +146,7 @@ internal class RoutePath(val points: List<GeoPoint>) {
  * `[0, 360)`, or `null` if the path has no direction because it has zero length.
  * @property segmentIndex The index of the segment the position lies on.
  */
+@ExcludeFromJacocoGeneratedReport
 internal data class PathPosition(
     val point: GeoPoint,
     val bearingDegrees: Double?,

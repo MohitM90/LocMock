@@ -1,5 +1,6 @@
 package de.mohit.locmock.core.simulation.models
 
+import de.mohit.locmock.core.common.annotations.ExcludeFromJacocoGeneratedReport
 import de.mohit.locmock.core.common.geo.GeoPoint
 import de.mohit.locmock.data.simulations.models.SpeedMultiplier
 
@@ -14,6 +15,7 @@ import de.mohit.locmock.data.simulations.models.SpeedMultiplier
  * @property phase What the simulation is doing at this position.
  * @property multiplier The speed multiplier in effect.
  */
+@ExcludeFromJacocoGeneratedReport
 data class SimulationFrame(
     val position: GeoPoint,
     val speedMetersPerSecond: Double,

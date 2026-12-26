@@ -2,10 +2,12 @@ package de.mohit.locmock.feature.simulations.navigation
 
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import de.mohit.locmock.feature.simulations.ui.SimulationListScreen
+import de.mohit.locmock.core.common.annotations.ExcludeFromJacocoGeneratedReport
+import de.mohit.locmock.feature.simulations.ui.compose.SimulationListScreen
 import kotlinx.serialization.Serializable
 
 /** The destination of the simulation list, the app's home screen. */
+@ExcludeFromJacocoGeneratedReport
 @Serializable
 data object SimulationListKey : NavKey
 

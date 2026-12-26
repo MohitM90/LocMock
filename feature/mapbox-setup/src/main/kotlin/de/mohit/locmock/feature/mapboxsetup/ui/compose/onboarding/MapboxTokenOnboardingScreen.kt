@@ -1,4 +1,4 @@
-package de.mohit.locmock.feature.mapboxsetup.ui.onboarding
+package de.mohit.locmock.feature.mapboxsetup.ui.compose.onboarding
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
@@ -18,9 +18,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.mohit.locmock.core.ui.compose.components.StepLayout
 import de.mohit.locmock.core.ui.compose.theme.LocMockTheme
 import de.mohit.locmock.feature.mapboxsetup.R
-import de.mohit.locmock.feature.mapboxsetup.ui.components.TokenEntryForm
+import de.mohit.locmock.feature.mapboxsetup.ui.compose.components.TokenEntryForm
 import de.mohit.locmock.feature.mapboxsetup.ui.models.TokenEntryError
 import de.mohit.locmock.feature.mapboxsetup.ui.models.TokenEntryUiState
+import de.mohit.locmock.feature.mapboxsetup.ui.onboarding.MapboxTokenOnboardingUiState
+import de.mohit.locmock.feature.mapboxsetup.ui.onboarding.MapboxTokenOnboardingViewModel
 
 /** The Mapbox account page on which users create access tokens. */
 const val MAPBOX_ACCESS_TOKENS_URL = "https://console.mapbox.com/account/access-tokens/"

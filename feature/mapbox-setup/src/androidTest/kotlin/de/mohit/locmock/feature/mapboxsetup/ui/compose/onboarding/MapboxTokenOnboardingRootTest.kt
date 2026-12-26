@@ -1,4 +1,4 @@
-package de.mohit.locmock.feature.mapboxsetup.ui.onboarding
+package de.mohit.locmock.feature.mapboxsetup.ui.compose.onboarding
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
@@ -12,7 +12,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.mohit.locmock.data.mapboxtoken.models.MapboxTokenError
 import de.mohit.locmock.data.mapboxtoken.repositories.MapboxTokenRepository
 import de.mohit.locmock.feature.mapboxsetup.R
-import de.mohit.locmock.feature.mapboxsetup.ui.components.TOKEN_INPUT_TEST_TAG
+import de.mohit.locmock.feature.mapboxsetup.ui.compose.components.TOKEN_INPUT_TEST_TAG
+import de.mohit.locmock.feature.mapboxsetup.ui.onboarding.MapboxTokenOnboardingViewModel
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk

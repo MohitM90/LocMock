@@ -1,4 +1,4 @@
-package de.mohit.locmock.feature.onboarding.ui
+package de.mohit.locmock.feature.onboarding.ui.compose
 
 import android.Manifest
 import android.os.Build
@@ -44,6 +44,9 @@ import de.mohit.locmock.core.ui.compose.components.StepLayout
 import de.mohit.locmock.core.ui.compose.theme.LocMockTheme
 import de.mohit.locmock.data.setup.models.CommonPrerequisite
 import de.mohit.locmock.feature.onboarding.R
+import de.mohit.locmock.feature.onboarding.ui.OnboardingUiState
+import de.mohit.locmock.feature.onboarding.ui.OnboardingViewModel
+import de.mohit.locmock.feature.onboarding.ui.SystemSettings
 import de.mohit.locmock.core.ui.R as UiR
 
 /**

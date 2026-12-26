@@ -3,7 +3,8 @@ package de.mohit.locmock.feature.editor.navigation
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import de.mohit.locmock.feature.editor.ui.EditorScreen
+import de.mohit.locmock.core.common.annotations.ExcludeFromJacocoGeneratedReport
+import de.mohit.locmock.feature.editor.ui.compose.EditorScreen
 import kotlinx.serialization.Serializable
 
 /**
@@ -11,6 +12,7 @@ import kotlinx.serialization.Serializable
  *
  * @property simulationId The ID of the saved simulation to edit, or `null` for a new simulation.
  */
+@ExcludeFromJacocoGeneratedReport
 @Serializable
 data class EditorKey(val simulationId: Long? = null) : NavKey
 

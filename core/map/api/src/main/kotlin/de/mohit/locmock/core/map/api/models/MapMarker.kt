@@ -1,5 +1,6 @@
 package de.mohit.locmock.core.map.api.models
 
+import de.mohit.locmock.core.common.annotations.ExcludeFromJacocoGeneratedReport
 import de.mohit.locmock.core.common.geo.GeoPoint
 
 /**
@@ -10,6 +11,7 @@ import de.mohit.locmock.core.common.geo.GeoPoint
  * @property position Where the marker is placed.
  * @property type Which role the point has; each type is rendered distinguishably.
  */
+@ExcludeFromJacocoGeneratedReport
 data class MapMarker(
     val id: String,
     val position: GeoPoint,

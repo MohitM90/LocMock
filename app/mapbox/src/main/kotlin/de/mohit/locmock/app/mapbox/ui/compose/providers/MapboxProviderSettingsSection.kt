@@ -1,8 +1,8 @@
-package de.mohit.locmock.app.mapbox.providers
+package de.mohit.locmock.app.mapbox.ui.compose.providers
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import de.mohit.locmock.feature.mapboxsetup.ui.settings.MapboxTokenSettingsRoot
+import de.mohit.locmock.feature.mapboxsetup.ui.compose.settings.MapboxTokenSettingsRoot
 import de.mohit.locmock.feature.settings.providers.ProviderSettingsSection
 import javax.inject.Inject
 
