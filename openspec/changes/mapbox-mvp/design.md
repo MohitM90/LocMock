@@ -127,6 +127,7 @@ Models live in the module that owns the concept; there is no shared model module
   - Storage: DataStore Preferences, excluded from backup and device transfer in the `backup_rules.xml` and `data_extraction_rules.xml` of `:app:mapbox`, which override the shell's defaults.
   - Validation: the `pk.` prefix is checked first; then `GET tokens/v2?access_token=...`, where a response with `code == "TokenValid"` means the token is valid.
   - The repository sets `MapboxOptions.accessToken` on one serialized path: `initialize()` applies the stored token once at start-up, before any map is created, and every change of the stored token updates storage and SDK together under one process-wide lock. Reading the token has no side effects, so a slow reader cannot apply an outdated token. `:app:mapbox` calls `initialize()` before the start-up gate opens.
+  - A failed read of the stored token is reported as an error and never treated as "no token": `observeToken()` and `getToken()` fail with `MapboxTokenError.Storage` without retrying, `initialize()` returns that failure and leaves the SDK token unset, routing reports it as a provider error, and the token settings section shows a read error instead of the token actions.
 - **Provider wiring (`:app:mapbox`):**
   - a `SetupRequirement` that is satisfied when a token is stored;
   - the `ProviderOnboarding` binding with the Nav3 entry for the token onboarding from `:feature:mapbox-setup`;

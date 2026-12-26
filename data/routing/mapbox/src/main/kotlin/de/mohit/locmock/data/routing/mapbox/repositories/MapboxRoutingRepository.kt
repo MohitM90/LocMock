@@ -3,6 +3,7 @@ package de.mohit.locmock.data.routing.mapbox.repositories
 import de.mohit.locmock.core.common.di.DefaultDispatcher
 import de.mohit.locmock.core.common.geo.GeoPoint
 import de.mohit.locmock.core.common.logging.Logger
+import de.mohit.locmock.data.mapboxtoken.models.MapboxTokenError
 import de.mohit.locmock.data.mapboxtoken.repositories.MapboxTokenRepository
 import de.mohit.locmock.data.routing.api.models.Route
 import de.mohit.locmock.data.routing.api.models.RoutingError
@@ -36,8 +37,8 @@ class MapboxRoutingRepository @Inject internal constructor(
         if (points.size !in Route.MIN_POINTS..maxPoints) {
             return failure(RoutingError.Provider("A route needs ${Route.MIN_POINTS} to $maxPoints points but had ${points.size}"))
         }
-        val token = tokenRepository.getToken() ?: return failure(RoutingError.Unauthorized())
         return try {
+            val token = tokenRepository.getToken() ?: return failure(RoutingError.Unauthorized())
             val response = remoteDataSource.fetchRoute(points, travelMode, token)
             val route = response.routes.firstOrNull()
             when (response.code) {
@@ -47,6 +48,8 @@ class MapboxRoutingRepository @Inject internal constructor(
             }
         } catch (e: CancellationException) {
             throw e
+        } catch (e: MapboxTokenError.Storage) {
+            failure(RoutingError.Provider("The Mapbox token could not be read", e))
         } catch (e: IOException) {
             failure(RoutingError.Network(e))
         } catch (e: HttpException) {

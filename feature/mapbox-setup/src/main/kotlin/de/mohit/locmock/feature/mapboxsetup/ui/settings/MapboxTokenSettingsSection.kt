@@ -46,7 +46,7 @@ fun MapboxTokenSettingsRoot(
 
 /**
  * The Mapbox section of the settings: shows the stored token in masked form and offers to
- * replace or remove it.
+ * replace or remove it, or shows an error if the stored token cannot be read.
  *
  * @param state The state of the section.
  * @param onReplaceClick Called when the user wants to enter a new token.
@@ -71,6 +71,14 @@ fun MapboxTokenSettingsSection(
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.mapbox_token_settings_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.mapbox_token_settings_token_label), style = MaterialTheme.typography.labelLarge)
+        if (state.isTokenUnreadable) {
+            Text(
+                text = stringResource(R.string.mapbox_token_settings_read_error),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+            return@Column
+        }
         Text(
             text = state.maskedToken ?: stringResource(R.string.mapbox_token_settings_no_token),
             style = MaterialTheme.typography.bodyMedium,

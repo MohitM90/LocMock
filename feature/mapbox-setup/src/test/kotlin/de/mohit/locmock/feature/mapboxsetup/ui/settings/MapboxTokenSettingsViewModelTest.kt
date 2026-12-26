@@ -10,6 +10,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -17,6 +18,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.IOException
@@ -64,6 +66,22 @@ class MapboxTokenSettingsViewModelTest {
         storedToken.value = null
 
         // Assert
+        assertNull(sut.uiState.value.maskedToken)
+    }
+
+    @Test
+    fun `uiState reports an unreadable token when the token cannot be read`() = runTest(dispatcher) {
+        // Prepare
+        every { tokenRepositoryMock.observeToken() } returns flow {
+            throw MapboxTokenError.Storage(IOException("read failed"))
+        }
+        val sut = MapboxTokenSettingsViewModel(tokenRepositoryMock, scope)
+
+        // Act
+        backgroundScope.launch { sut.uiState.collect {} }
+
+        // Assert
+        assertTrue(sut.uiState.value.isTokenUnreadable)
         assertNull(sut.uiState.value.maskedToken)
     }
 

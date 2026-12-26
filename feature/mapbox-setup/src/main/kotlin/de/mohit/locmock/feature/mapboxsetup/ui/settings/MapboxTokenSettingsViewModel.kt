@@ -3,15 +3,19 @@ package de.mohit.locmock.feature.mapboxsetup.ui.settings
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.mohit.locmock.core.common.di.ViewModelCoroutineScope
+import de.mohit.locmock.data.mapboxtoken.models.MapboxTokenError
 import de.mohit.locmock.data.mapboxtoken.repositories.MapboxTokenRepository
 import de.mohit.locmock.feature.mapboxsetup.ui.models.TokenEntryUiState
 import de.mohit.locmock.feature.mapboxsetup.ui.models.maskToken
 import de.mohit.locmock.feature.mapboxsetup.ui.models.toTokenEntryError
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -34,11 +38,22 @@ class MapboxTokenSettingsViewModel @Inject constructor(
 
     private val localState = MutableStateFlow(MapboxTokenSettingsUiState())
 
-    /** The current state of the settings section, including the masked stored token. */
+    /**
+     * The current state of the settings section, including the masked stored token. If the token
+     * cannot be read, the state reports it as unreadable; the read is not retried.
+     */
     val uiState: StateFlow<MapboxTokenSettingsUiState> =
-        combine(tokenRepository.observeToken(), localState) { token, state ->
-            state.copy(maskedToken = token?.let(::maskToken))
+        combine(storedToken(), localState) { token, state ->
+            state.copy(maskedToken = token.getOrNull()?.let(::maskToken), isTokenUnreadable = token.isFailure)
         }.stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), MapboxTokenSettingsUiState())
+
+    private fun storedToken(): Flow<Result<String?>> =
+        tokenRepository.observeToken()
+            .map { Result.success(it) }
+            .catch { e ->
+                if (e !is MapboxTokenError.Storage) throw e
+                emit(Result.failure(e))
+            }
 
     /** Opens the dialog in which the user enters a new token, with an empty form. */
     fun onReplaceClick() {

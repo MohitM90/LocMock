@@ -2,6 +2,7 @@ package de.mohit.locmock.data.routing.mapbox.repositories
 
 import de.mohit.locmock.core.common.di.RetrofitModule
 import de.mohit.locmock.core.common.geo.GeoPoint
+import de.mohit.locmock.data.mapboxtoken.models.MapboxTokenError
 import de.mohit.locmock.data.mapboxtoken.repositories.MapboxTokenRepository
 import de.mohit.locmock.data.routing.api.models.RoutingError
 import de.mohit.locmock.data.routing.api.models.TravelMode
@@ -21,6 +22,7 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import retrofit2.create
@@ -153,6 +155,22 @@ class MapboxRoutingRepositoryTest {
 
         // Assert
         assertInstanceOf(RoutingError.Unauthorized::class.java, result.exceptionOrNull())
+        assertNull(lastRequest)
+    }
+
+    @Test
+    suspend fun `computeRoute reports a provider error without a request when the token cannot be read`() {
+        // Prepare
+        val error = MapboxTokenError.Storage(IOException("read failed"))
+        coEvery { tokenRepositoryMock.getToken() } throws error
+
+        // Act
+        val result = sut.computeRoute(TWO_POINTS, TravelMode.DRIVING)
+
+        // Assert
+        val failure = result.exceptionOrNull()
+        assertInstanceOf(RoutingError.Provider::class.java, failure)
+        assertSame(error, failure?.cause)
         assertNull(lastRequest)
     }
 
