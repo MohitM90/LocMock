@@ -33,6 +33,8 @@ private val BUILD_LOGIC_SOURCES = listOf(
  * - `sonar.androidVariant`: required. The Android variant analyzed in every module, e.g. `release`.
  *
  * `sonar.projectVersion` is the app's version name (see [readVersionName]).
+ *
+ * The scanner waits for the quality gate result, so `sonar` fails if the quality gate fails.
  */
 internal fun Project.configureSonarQube() {
     val hostUrl = optionalGradleProperty("sonar.host.url")
@@ -52,6 +54,9 @@ internal fun Project.configureSonarQube() {
             property("sonar.projectName", rootProject.name)
             property("sonar.projectVersion", readVersionName())
             property("sonar.sourceEncoding", "UTF-8")
+            // Without this, the scanner only uploads the analysis and `sonar` succeeds even if the
+            // quality gate fails.
+            property("sonar.qualitygate.wait", true)
             // build-logic is mostly build configuration, which every build exercises anyway.
             property("sonar.coverage.exclusions", "build-logic/**")
             // Appends to the root sources computed by the plugin (build scripts, .github).

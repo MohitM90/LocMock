@@ -165,6 +165,7 @@ jobs:
 
       # Skipped if unit tests or lint failed. Reports of the previous steps are up to date and
       # not created again; deselected ones are created here, because the scan depends on them.
+      # Fails if the SonarQube quality gate fails (sonar.qualitygate.wait, set by the convention plugin).
       - name: Run SonarQube analysis
         if: success() && env.RUN_SONARQUBE == 'true'
         env:
