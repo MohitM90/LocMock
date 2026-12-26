@@ -46,7 +46,7 @@
 
 - [ ] 8.1 Implement `:feature:onboarding` (precise location with a permanently-denied fallback to app settings, notifications on API 33+, developer options guidance, mock location app selection with re-check on resume) with its `NavKey`s and entry registration, and verify ViewModel unit tests plus a Compose UI instrumented test of step progression
 - [ ] 8.2 Implement the Navigation 3 shell in `:app:shell` (back stack, entry registration of all features with navigation callbacks, the `ProviderOnboarding` extension point, ViewModel entry decorator, splash-screen start-up gate building the initial back stack from `SetupRepository`), and verify on a device that a revoked permission, mock location app, or token leads back to the right step
-- [ ] 8.3 Implement the provider wiring in `:app:mapbox` (`SetupRequirement`, `ProviderOnboarding`, `ProviderSettingsSection`, `RoutingRepository` and `MapContent` bindings, and calling `MapboxTokenRepository.initialize()` before the start-up gate opens; the `ProviderCommandHandler` follows in 11.3), and verify `gradlew.bat :app:mapbox:assembleDebug` succeeds and onboarding shows the token step after the common steps
+- [ ] 8.3 Implement the provider wiring in `:app:mapbox` (`SetupRequirement`, `ProviderOnboarding`, `ProviderSettingsSection`, `RoutingRepository` and `MapContent` bindings, and calling `MapboxTokenRepository.initialize()` before the start-up gate opens and showing an error instead of opening it when `initialize()` fails; the `ProviderCommandHandler` follows in 11.3), and verify `gradlew.bat :app:mapbox:assembleDebug` succeeds and onboarding shows the token step after the common steps
 
 ## 9. Simulation list (`:feature:simulations`)
 

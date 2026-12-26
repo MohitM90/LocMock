@@ -17,6 +17,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -164,10 +165,36 @@ class MapboxTokenRepositoryTest {
         every { localDataSourceMock.observeToken() } returns flowOf("pk.stored")
 
         // Act
-        sut.initialize()
+        val result = sut.initialize()
 
         // Assert
+        assertTrue(result.isSuccess)
         verify(exactly = 1) { sdkDataSourceMock.applyToken("pk.stored") }
+    }
+
+    @Test
+    suspend fun `initialize reports a storage error and leaves the SDK token unset when the token cannot be read`() {
+        // Prepare
+        every { localDataSourceMock.observeToken() } returns flow { throw IOException("read failed") }
+
+        // Act
+        val result = sut.initialize()
+
+        // Assert
+        assertInstanceOf(MapboxTokenError.Storage::class.java, result.exceptionOrNull())
+        verify(exactly = 0) { sdkDataSourceMock.applyToken(any()) }
+    }
+
+    @Test
+    suspend fun `observeToken fails with a storage error instead of reporting no token when the token cannot be read`() {
+        // Prepare
+        every { localDataSourceMock.observeToken() } returns flow { throw IOException("read failed") }
+
+        // Act
+        val result = runCatching { sut.observeToken().toList() }
+
+        // Assert
+        assertInstanceOf(MapboxTokenError.Storage::class.java, result.exceptionOrNull())
     }
 
     @Test

@@ -1,7 +1,7 @@
 package de.mohit.locmock.data.mapboxtoken.models
 
 /**
- * The reason why a Mapbox access token was not stored or could not be changed.
+ * The reason why a Mapbox access token was not stored, could not be changed or could not be read.
  *
  * @param message Description of the reason without the token itself.
  * @param cause Underlying exception, if any.
@@ -32,9 +32,9 @@ sealed class MapboxTokenError(message: String, cause: Throwable? = null) : Excep
     class Unavailable(cause: Throwable) : MapboxTokenError("The Mapbox token service is unavailable", cause)
 
     /**
-     * The token could not be written to or removed from the device storage.
+     * The token could not be read from, written to or removed from the device storage.
      *
      * @param cause The storage error.
      */
-    class Storage(cause: Throwable) : MapboxTokenError("The token could not be stored", cause)
+    class Storage(cause: Throwable) : MapboxTokenError("The token storage could not be accessed", cause)
 }

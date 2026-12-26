@@ -18,6 +18,7 @@
     <string name="mapbox_token_settings_title">Mapbox</string>
     <string name="mapbox_token_settings_token_label">Access token</string>
     <string name="mapbox_token_settings_no_token">No token stored</string>
+    <string name="mapbox_token_settings_read_error">The stored token could not be read. Restart the app.</string>
     <string name="mapbox_token_settings_replace">Replace</string>
     <string name="mapbox_token_settings_remove">Remove</string>
     <string name="mapbox_token_settings_replace_title">Replace access token</string>

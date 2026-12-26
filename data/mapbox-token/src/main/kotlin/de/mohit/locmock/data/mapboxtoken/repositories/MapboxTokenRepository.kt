@@ -6,6 +6,7 @@ import de.mohit.locmock.data.mapboxtoken.datasources.MapboxTokenRemoteDataSource
 import de.mohit.locmock.data.mapboxtoken.datasources.MapboxTokenSdkDataSource
 import de.mohit.locmock.data.mapboxtoken.models.MapboxTokenError
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -27,6 +28,8 @@ private const val SECRET_TOKEN_PREFIX = "sk."
  * and every change of the stored token update storage and SDK together under one lock. Reading the
  * token has no side effects. This keeps a slow reader from applying an outdated token after the
  * stored token was replaced or removed. The repository is a singleton so the lock is process-wide.
+ * A token that cannot be read is reported as a [MapboxTokenError.Storage] error, never as a
+ * missing token, so the SDK token and what readers see cannot diverge.
  */
 @Singleton
 class MapboxTokenRepository @Inject internal constructor(
@@ -39,27 +42,43 @@ class MapboxTokenRepository @Inject internal constructor(
 
     /**
      * Hands the stored token to the Mapbox SDKs. Must be called once at start-up, before any map
-     * is created or any Mapbox request is made.
+     * is created or any Mapbox request is made. If the token cannot be read, the SDK token is left
+     * unset and the failure is returned, so the caller can show an error instead of continuing
+     * as if no token was stored.
+     *
+     * @return Success once the stored token, or its absence, is applied, or a failure with a
+     * [MapboxTokenError.Storage] error if the token cannot be read.
      */
-    suspend fun initialize() {
-        mutex.withLock {
-            sdkDataSource.applyToken(localDataSource.observeToken().first())
+    suspend fun initialize(): Result<Unit> =
+        try {
+            mutex.withLock {
+                sdkDataSource.applyToken(getToken())
+            }
+            Result.success(Unit)
+        } catch (e: MapboxTokenError.Storage) {
+            Result.failure(e)
         }
-    }
 
     /**
      * Observes the stored token.
      *
-     * @return A flow of the stored token, or `null` while no token is stored.
+     * @return A flow of the stored token, or `null` while no token is stored. It fails with a
+     * [MapboxTokenError.Storage] error if the token cannot be read.
      */
-    fun observeToken(): Flow<String?> = localDataSource.observeToken()
+    fun observeToken(): Flow<String?> =
+        localDataSource.observeToken().catch { e ->
+            if (e !is IOException) throw e
+            Logger.e(e) { "Reading the Mapbox token failed" }
+            throw MapboxTokenError.Storage(e)
+        }
 
     /**
      * Returns the stored token for callers that need it once, e.g. to authorize a request.
      *
      * @return The stored token, or `null` if no token is stored.
+     * @throws MapboxTokenError.Storage If the token cannot be read.
      */
-    suspend fun getToken(): String? = localDataSource.observeToken().first()
+    suspend fun getToken(): String? = observeToken().first()
 
     /**
      * Checks the input and stores it as the new token if Mapbox confirms it as valid. Surrounding

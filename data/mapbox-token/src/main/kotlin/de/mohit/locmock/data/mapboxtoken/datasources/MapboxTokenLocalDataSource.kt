@@ -3,10 +3,7 @@ package de.mohit.locmock.data.mapboxtoken.datasources
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
-import de.mohit.locmock.core.common.logging.Logger
-import de.mohit.locmock.core.common.utils.retryOn
 import de.mohit.locmock.data.mapboxtoken.di.MapboxTokenDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -20,16 +17,13 @@ internal class MapboxTokenLocalDataSource @Inject constructor(
 ) {
 
     /**
-     * Observes the stored token. A read error is logged and reported as no token, and the token
-     * is read again with a backoff, so later changes still arrive.
+     * Observes the stored token.
      *
-     * @return A flow of the stored token, or `null` while no token is stored or cannot be read.
+     * @return A flow of the stored token, or `null` while no token is stored. It fails with an
+     * [IOException] if the token file cannot be read.
      */
     fun observeToken(): Flow<String?> =
         dataStore.data
-            .retryOn(IOException::class, fallback = emptyPreferences()) { e ->
-                Logger.e(e) { "Reading the Mapbox token failed" }
-            }
             .map { it[TOKEN] }
             .distinctUntilChanged()
 

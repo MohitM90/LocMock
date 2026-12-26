@@ -7,6 +7,8 @@ import de.mohit.locmock.feature.mapboxsetup.ui.models.TokenEntryUiState
  * UI state of the Mapbox section in the settings.
  *
  * @property maskedToken The stored token in masked form, or `null` while no token is stored.
+ * @property isTokenUnreadable `true` if the stored token cannot be read; the section then shows
+ * an error instead of the token and its actions.
  * @property dialog The dialog that is currently shown.
  * @property replacement The state of the form in which a new token is entered.
  * @property isRemoving `true` while the stored token is removed.
@@ -14,6 +16,7 @@ import de.mohit.locmock.feature.mapboxsetup.ui.models.TokenEntryUiState
  */
 data class MapboxTokenSettingsUiState(
     val maskedToken: String? = null,
+    val isTokenUnreadable: Boolean = false,
     val dialog: MapboxTokenSettingsDialog = MapboxTokenSettingsDialog.NONE,
     val replacement: TokenEntryUiState = TokenEntryUiState(),
     val isRemoving: Boolean = false,
