@@ -226,6 +226,21 @@ class SimulationListViewModelTest {
     }
 
     @Test
+    fun `onStartClick shows the failure of a repeated start that loaded an equal copy`() = runTest(dispatcher) {
+        // Prepare
+        backgroundScope.launch { sut.uiState.collect {} }
+        coEvery { simulationRepositoryMock.findById(1) } returnsMany listOf(COMMUTE, COMMUTE.copy())
+        sut.onStartClick(1)
+        sut.onStartClick(1)
+
+        // Act
+        sessionState.value = SimulationState.Failed(COMMUTE, SimulationFailure.RoutingFailed(RoutingError.NoRoute()))
+
+        // Assert
+        assertEquals(SimulationListMessage.NO_ROUTE, sut.uiState.value.message)
+    }
+
+    @Test
     fun `onStartClick shows no message when another simulation replaces the starting one`() = runTest(dispatcher) {
         // Prepare
         backgroundScope.launch { sut.uiState.collect {} }

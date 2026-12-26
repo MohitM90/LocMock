@@ -98,10 +98,12 @@ class SimulationListViewModel @Inject constructor(
                 return@launch
             }
             simulationService.start(definition)
+            // Structural equality: the state flow keeps an equal earlier state, which may hold another
+            // copy of the same definition, e.g. after a repeated tap.
             val outcome = simulationService.state.first { state ->
-                !(state is SimulationState.Preparing && state.definition === definition)
+                !(state is SimulationState.Preparing && state.definition == definition)
             }
-            if (outcome is SimulationState.Failed && outcome.definition === definition) {
+            if (outcome is SimulationState.Failed && outcome.definition == definition) {
                 showMessage(outcome.failure.toMessage())
             }
         }
