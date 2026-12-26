@@ -40,11 +40,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import de.mohit.locmock.core.ui.R as UiR
 import de.mohit.locmock.core.ui.compose.components.StepLayout
 import de.mohit.locmock.core.ui.compose.theme.LocMockTheme
 import de.mohit.locmock.data.setup.models.CommonPrerequisite
 import de.mohit.locmock.feature.onboarding.R
+import de.mohit.locmock.core.ui.R as UiR
 
 /**
  * The common onboarding bound to its ViewModel. Requests the permissions, opens the system
