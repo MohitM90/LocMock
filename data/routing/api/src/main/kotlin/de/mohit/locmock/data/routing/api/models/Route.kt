@@ -12,7 +12,8 @@ import de.mohit.locmock.core.common.geo.GeoPoint
  * @property distanceMeters The total length of the route in meters.
  * @property durationSeconds The estimated travel time of the route in seconds at 1x speed.
  * @throws IllegalArgumentException If the route has fewer than two points, the number of speeds does
- * not match the number of segments, or a speed, the distance, or the duration is negative.
+ * not match the number of segments, or a speed, the distance, or the duration is negative or not
+ * finite.
  */
 data class Route(
     val points: List<GeoPoint>,
@@ -28,9 +29,13 @@ data class Route(
         require(segmentSpeeds.size == points.size - 1) {
             "Expected ${points.size - 1} segment speeds but got ${segmentSpeeds.size}"
         }
-        require(segmentSpeeds.all { it >= 0.0 }) { "Segment speeds must not be negative" }
-        require(distanceMeters >= 0.0) { "Distance must not be negative but was $distanceMeters" }
-        require(durationSeconds >= 0.0) { "Duration must not be negative but was $durationSeconds" }
+        require(segmentSpeeds.all { it.isFinite() && it >= 0.0 }) { "Segment speeds must be finite and not negative" }
+        require(distanceMeters.isFinite() && distanceMeters >= 0.0) {
+            "Distance must be finite and not negative but was $distanceMeters"
+        }
+        require(durationSeconds.isFinite() && durationSeconds >= 0.0) {
+            "Duration must be finite and not negative but was $durationSeconds"
+        }
     }
 
     companion object {
