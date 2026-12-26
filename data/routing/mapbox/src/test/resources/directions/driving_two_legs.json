@@ -1,0 +1,44 @@
+{
+  "code": "Ok",
+  "uuid": "fixture-driving-two-legs",
+  "waypoints": [
+    {"name": "Start", "location": [13.404954, 52.520008], "distance": 1.2},
+    {"name": "Via", "location": [13.4075, 52.5225], "distance": 0.8},
+    {"name": "End", "location": [13.4122, 52.5241], "distance": 2.1}
+  ],
+  "routes": [
+    {
+      "weight_name": "auto",
+      "weight": 120.5,
+      "distance": 640.0,
+      "duration": 60.0,
+      "geometry": "ocqdcBspdqX_}@k`Aw|Aw|Ag^g{CwcAohC",
+      "legs": [
+        {
+          "summary": "Spandauer Straße",
+          "weight": 60.2,
+          "distance": 350.0,
+          "duration": 30.0,
+          "steps": [],
+          "via_waypoints": [],
+          "annotation": {
+            "speed": [10.0, 12.5],
+            "distance": [130.0, 220.0]
+          }
+        },
+        {
+          "summary": "Karl-Liebknecht-Straße",
+          "weight": 60.3,
+          "distance": 290.0,
+          "duration": 30.0,
+          "steps": [],
+          "via_waypoints": [],
+          "annotation": {
+            "speed": [8.3, 15.0],
+            "distance": [175.0, 115.0]
+          }
+        }
+      ]
+    }
+  ]
+}
