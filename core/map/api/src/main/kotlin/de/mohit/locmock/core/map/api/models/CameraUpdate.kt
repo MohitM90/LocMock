@@ -8,6 +8,8 @@ import de.mohit.locmock.core.common.geo.GeoPoint
  *
  * The map applies an instruction once, when it receives an [id] it has not applied yet, so
  * re-rendering the same state does not move the camera back after the user panned the map.
+ * Until the user moves the map, the map applies the instruction again when the area left
+ * visible by the controls on top of it changes, so the target stays clear of them.
  * Callers issue a new instruction with a new [id], even for the same [target].
  *
  * @property id Distinguishes this instruction from the previous one.
