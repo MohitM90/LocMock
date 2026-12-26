@@ -50,7 +50,7 @@
 
 ## 9. Simulation list (`:feature:simulations`)
 
-- [ ] 9.1 Implement the list screen and ViewModel (empty state, ordering, running indicator, create, open, start from the list, rename, duplicate, delete with confirmation) with its `NavKey` and entry registration, and verify ViewModel unit tests for each action and a Compose UI instrumented test of the empty state and delete confirmation
+- [x] 9.1 Implement the list screen and ViewModel (empty state, ordering, running indicator, create, open, start from the list, rename, duplicate, delete with confirmation) with its `NavKey` and entry registration, and verify ViewModel unit tests for each action and a Compose UI instrumented test of the empty state and delete confirmation
 
 ## 10. Map editor (`:feature:editor`)
 
