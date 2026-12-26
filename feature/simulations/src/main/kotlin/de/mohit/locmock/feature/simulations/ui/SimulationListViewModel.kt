@@ -167,21 +167,30 @@ class SimulationListViewModel @Inject constructor(
     }
 
     /**
-     * Opens the dialog in which the user confirms deleting [item].
+     * Opens the dialog in which the user confirms deleting [item]. A starting or running simulation
+     * cannot be deleted; a message asks the user to stop it first.
      *
      * @param item The simulation to delete.
      */
     fun onDeleteClick(item: SimulationListItem) {
+        if (isRunning(item.id)) {
+            showMessage(SimulationListMessage.DELETE_RUNNING)
+            return
+        }
         localState.update { it.copy(dialog = SimulationListDialog.Delete(simulationId = item.id, name = item.name)) }
     }
 
     /**
-     * Deletes the simulation of the delete dialog and closes the dialog. A running simulation
-     * continues until it is stopped.
+     * Deletes the simulation of the delete dialog and closes the dialog. If the simulation was
+     * started while the dialog was open, it is kept and a message asks the user to stop it first.
      */
     fun onConfirmDelete() {
         val dialog = localState.value.dialog as? SimulationListDialog.Delete ?: return
         if (dialog.isDeleting) return
+        if (isRunning(dialog.simulationId)) {
+            closeDialog(SimulationListMessage.DELETE_RUNNING)
+            return
+        }
         updateDialog<SimulationListDialog.Delete> { it.copy(isDeleting = true) }
         scope.launch {
             val error = simulationRepository.delete(dialog.simulationId).exceptionOrNull()
@@ -220,6 +229,12 @@ class SimulationListViewModel @Inject constructor(
             val dialog = state.dialog as? T ?: return@update state
             state.copy(dialog = transform(dialog))
         }
+    }
+
+    private fun isRunning(id: Long): Boolean = when (val state = simulationService.state.value) {
+        is SimulationState.Preparing -> state.definition.id == id
+        is SimulationState.Active -> state.definition.id == id
+        else -> false
     }
 
     private fun SimulationDefinition.toListItem(sessionState: SimulationState): SimulationListItem? {

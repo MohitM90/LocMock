@@ -21,12 +21,13 @@
     <string name="simulations_rename_label">Name</string>
     <string name="simulations_rename_save">Save</string>
     <string name="simulations_delete_title">Delete simulation?</string>
-    <string name="simulations_delete_message">“%1$s” will be deleted. A running simulation continues until it is stopped.</string>
+    <string name="simulations_delete_message">“%1$s” will be deleted.</string>
     <string name="simulations_name_error_blank">Enter a name.</string>
     <string name="simulations_name_error_duplicate">A simulation with this name already exists.</string>
     <string name="simulations_error_storage">The change could not be saved. Try again.</string>
     <string name="simulations_error_read">The simulation could not be read. Try again.</string>
     <string name="simulations_error_not_found">The simulation no longer exists.</string>
+    <string name="simulations_error_delete_running">Stop the simulation before deleting it.</string>
     <string name="simulations_error_no_route">No route was found between the points of this simulation.</string>
     <string name="simulations_error_network">The route could not be computed. Check the internet connection.</string>
     <string name="simulations_error_unauthorized">The route could not be computed because the access token was rejected.</string>

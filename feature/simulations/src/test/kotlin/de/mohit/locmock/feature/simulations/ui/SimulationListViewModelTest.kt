@@ -528,10 +528,41 @@ class SimulationListViewModelTest {
     }
 
     @Test
-    fun `onConfirmDelete keeps the running simulation running`() = runTest(dispatcher) {
+    fun `onDeleteClick refuses to delete the starting simulation`() = runTest(dispatcher) {
         // Prepare
         backgroundScope.launch { sut.uiState.collect {} }
+        sessionState.value = SimulationState.Preparing(PARK_WALK)
+
+        // Act
+        sut.onDeleteClick(sut.uiState.value.items[1])
+
+        // Assert
+        assertNull(sut.uiState.value.dialog)
+        assertEquals(SimulationListMessage.DELETE_RUNNING, sut.uiState.value.message)
+    }
+
+    @Test
+    fun `onConfirmDelete keeps a simulation that was started while the dialog was open`() = runTest(dispatcher) {
+        // Prepare
+        backgroundScope.launch { sut.uiState.collect {} }
+        sut.onDeleteClick(sut.uiState.value.items[1])
         sessionState.value = SimulationState.Active(PARK_WALK, FRAME)
+
+        // Act
+        sut.onConfirmDelete()
+
+        // Assert
+        assertNull(sut.uiState.value.dialog)
+        assertEquals(SimulationListMessage.DELETE_RUNNING, sut.uiState.value.message)
+        coVerify(exactly = 0) { simulationRepositoryMock.delete(any()) }
+        verify(exactly = 0) { simulationServiceMock.stop() }
+    }
+
+    @Test
+    fun `onConfirmDelete deletes a simulation while another one is running`() = runTest(dispatcher) {
+        // Prepare
+        backgroundScope.launch { sut.uiState.collect {} }
+        sessionState.value = SimulationState.Active(COMMUTE, FRAME)
         coEvery { simulationRepositoryMock.delete(2) } coAnswers {
             savedSimulations.value = listOf(COMMUTE, OFFICE)
             Result.success(Unit)
@@ -542,8 +573,8 @@ class SimulationListViewModelTest {
         sut.onConfirmDelete()
 
         // Assert
-        verify(exactly = 0) { simulationServiceMock.stop() }
-        assertTrue(sut.uiState.value.items.none { it.id == 2L })
+        assertEquals(listOf(1L, 3L), sut.uiState.value.items.map { it.id })
+        assertNull(sut.uiState.value.message)
     }
 
     @Test

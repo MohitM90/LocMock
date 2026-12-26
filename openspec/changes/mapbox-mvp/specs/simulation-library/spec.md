@@ -91,5 +91,5 @@ The list screen SHALL let the user rename, duplicate, and delete saved simulatio
 - **THEN** the simulation is removed from the list and from storage
 
 #### Scenario: Deleting the running simulation
-- **WHEN** the user deletes the simulation that is currently running
-- **THEN** the running simulation continues until it is stopped, and the deleted simulation is no longer listed
+- **WHEN** the simulation is currently starting or running
+- **THEN** the system does not offer to delete it, and does not delete it until it is stopped

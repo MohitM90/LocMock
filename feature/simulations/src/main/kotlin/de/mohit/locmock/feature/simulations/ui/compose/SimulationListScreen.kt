@@ -280,6 +280,7 @@ private fun SimulationRow(item: SimulationListItem, actions: SimulationListActio
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.simulations_delete)) },
+                            enabled = item.runState == SimulationRunState.IDLE,
                             onClick = {
                                 menuExpanded = false
                                 actions.onDelete(item)

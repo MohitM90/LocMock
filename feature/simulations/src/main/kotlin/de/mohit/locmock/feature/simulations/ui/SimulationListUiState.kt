@@ -117,6 +117,9 @@ enum class SimulationListMessage(@param:StringRes val messageRes: Int) {
     /** The simulation was deleted in the meantime. */
     NOT_FOUND(R.string.simulations_error_not_found),
 
+    /** The simulation cannot be deleted while it is starting or running. */
+    DELETE_RUNNING(R.string.simulations_error_delete_running),
+
     /** No route connects the points of the simulation. */
     NO_ROUTE(R.string.simulations_error_no_route),
 

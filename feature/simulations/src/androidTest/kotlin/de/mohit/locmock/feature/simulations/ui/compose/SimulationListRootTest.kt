@@ -2,6 +2,7 @@ package de.mohit.locmock.feature.simulations.ui.compose
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -37,13 +38,14 @@ class SimulationListRootTest {
     private val simulationServiceMock = mockk<SimulationService>()
 
     private val savedSimulations = MutableStateFlow<List<SimulationDefinition>>(emptyList())
+    private val sessionState = MutableStateFlow<SimulationState>(SimulationState.Idle)
 
     private lateinit var viewModel: SimulationListViewModel
 
     @Before
     fun setup() {
         every { simulationRepositoryMock.observeSimulations() } returns savedSimulations
-        every { simulationServiceMock.state } returns MutableStateFlow(SimulationState.Idle)
+        every { simulationServiceMock.state } returns sessionState
         viewModel = SimulationListViewModel(
             simulationRepositoryMock,
             simulationServiceMock,
@@ -101,6 +103,20 @@ class SimulationListRootTest {
         composeRule.onNodeWithText(string(R.string.simulations_delete_title)).assertDoesNotExist()
         composeRule.onNodeWithText("Commute").assertIsDisplayed()
         coVerify(exactly = 0) { simulationRepositoryMock.delete(any()) }
+    }
+
+    @Test
+    fun disables_deleting_the_starting_simulation() {
+        // Prepare
+        savedSimulations.value = listOf(COMMUTE)
+        sessionState.value = SimulationState.Preparing(COMMUTE)
+        setContent()
+
+        // Act
+        composeRule.onNodeWithContentDescription(string(R.string.simulations_more_options, "Commute")).performClick()
+
+        // Assert
+        composeRule.onNodeWithText(string(R.string.simulations_delete)).assertIsNotEnabled()
     }
 
     private fun setContent() {
