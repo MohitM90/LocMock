@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_title_new">New simulation</string>
+    <string name="editor_title_edit">Edit simulation</string>
+    <string name="editor_back">Back</string>
+</resources>

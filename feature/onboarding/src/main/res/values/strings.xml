@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_checking">Checking the setup…</string>
+    <string name="onboarding_open_app_settings">Open app settings</string>
+
+    <string name="onboarding_location_title">Allow precise location</string>
+    <string name="onboarding_location_description">LocMock needs precise location to replace your device\'s location with the simulated one. Approximate location is not enough.</string>
+    <string name="onboarding_location_grant">Allow precise location</string>
+    <string name="onboarding_location_denied">Precise location can no longer be requested here. Open the app settings, choose Permissions › Location, and select \"Allow only while using the app\" with \"Use precise location\" turned on.</string>
+
+    <string name="onboarding_notifications_title">Allow notifications</string>
+    <string name="onboarding_notifications_description">While a simulation runs, LocMock shows a notification from which you can pause, change the speed, or stop it.</string>
+    <string name="onboarding_notifications_grant">Allow notifications</string>
+    <string name="onboarding_notifications_denied">Notifications can no longer be requested here. Open the app settings and turn on notifications for LocMock.</string>
+
+    <string name="onboarding_mock_location_title">Select LocMock as the mock location app</string>
+    <string name="onboarding_mock_location_description">Android only accepts simulated locations from the app selected as mock location app in the developer options.</string>
+    <string name="onboarding_mock_location_instructions">Open the developer options, tap \"Select mock location app\", and choose LocMock. Then come back here.</string>
+    <string name="onboarding_mock_location_open_developer_options">Open developer options</string>
+    <string name="onboarding_developer_options_disabled">If you cannot find \"Select mock location app\", the developer options are turned off. To turn them on, open the device information (\"About phone\") and tap \"Build number\" seven times. Then come back here.</string>
+    <string name="onboarding_open_device_info">Open device information</string>
+</resources>

@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Shared by every provider app. The application module adds the application class, app name and icons. -->
     <application
@@ -14,7 +17,7 @@
         <activity
             android:name="de.mohit.locmock.app.shell.MainActivity"
             android:exported="true"
-            android:theme="@style/Base.Theme.LocMock">
+            android:theme="@style/Theme.LocMock.Starting">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
