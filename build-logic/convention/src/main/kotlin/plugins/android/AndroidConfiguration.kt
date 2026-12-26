@@ -70,7 +70,9 @@ internal fun Project.configureAndroidApplication() {
                 output.outputFileName.set(
                     output.versionName.map { versionName ->
                         val name = rootProject.name.replaceFirstChar { it.uppercase() }
-                        "$name-${variant.name}-$versionName.apk"
+                        // Each map provider has its own application module, e.g. LocMock-Mapbox-release-1.0.0.apk.
+                        val app = project.name.replaceFirstChar { it.uppercase() }
+                        "$name-$app-${variant.name}-$versionName.apk"
                     }
                 )
             }
@@ -101,7 +103,6 @@ private fun Project.configureAndroid() {
         }
 
         buildFeatures.apply {
-            compose = true
             buildConfig = true
         }
     }

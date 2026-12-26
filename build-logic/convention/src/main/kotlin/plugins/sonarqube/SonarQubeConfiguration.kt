@@ -8,7 +8,7 @@ import plugins.android.readVersionName
 import plugins.jacoco.JACOCO_EXCLUSIONS
 import java.io.File
 
-private const val ANALYZED_VARIANT = "release"
+private const val SONAR_ANDROID_VARIANT = "sonar.androidVariant"
 private const val SONAR_SOURCES = "sonar.sources"
 private const val SONAR_ORGANIZATION = "sonar.organization"
 
@@ -20,10 +20,6 @@ private val BUILD_LOGIC_SOURCES = listOf(
     "build-logic/convention/src/main/kotlin",
 )
 
-private val ANALYZED_VARIANT_CAP = ANALYZED_VARIANT.replaceFirstChar { it.uppercase() }
-private val COVERAGE_TASK_NAME = "jacocoAggregatedReport$ANALYZED_VARIANT_CAP"
-private val LINT_TASK_NAME = "lint$ANALYZED_VARIANT_CAP"
-
 /**
  * Configures the root project's analysis against SonarQube: connection, project metadata, and the
  * `build-logic` sources, which are analyzed but excluded from coverage.
@@ -34,6 +30,7 @@ private val LINT_TASK_NAME = "lint$ANALYZED_VARIANT_CAP"
  *   SonarQube Server.
  * - `sonar.organization`: required for SonarQube Cloud only, SonarQube Server has no organizations.
  * - `sonar.projectKey`: required.
+ * - `sonar.androidVariant`: required. The Android variant analyzed in every module, e.g. `release`.
  *
  * `sonar.projectVersion` is the app's version name (see [readVersionName]).
  */
@@ -45,6 +42,7 @@ internal fun Project.configureSonarQube() {
         optionalGradleProperty(SONAR_ORGANIZATION)
     }
     val projectKey = requireGradleProperty("sonar.projectKey")
+    val androidVariant = requireGradleProperty(SONAR_ANDROID_VARIANT)
 
     extensions.configure<SonarExtension> {
         properties {
@@ -66,20 +64,22 @@ internal fun Project.configureSonarQube() {
             property(SONAR_SOURCES, existingSources + buildLogicSources)
         }
     }
-    configureSonarVariant()
-    configureSonarCoverage()
-    configureSonarTaskDependencies()
+    configureSonarVariant(androidVariant)
+    configureSonarCoverage(androidVariant)
+    configureSonarTaskDependencies(androidVariant)
 }
 
 /**
  * Sets the analyzed Android variant in every module. The variant is a per-module setting, so
  * setting it only on the root would leave the submodules at the plugin's default (`debug`): they
  * would analyze the debug sources and look for lint-results-debug.xml.
+ *
+ * @param variantName Name of the analyzed variant, from [SONAR_ANDROID_VARIANT].
  */
-private fun Project.configureSonarVariant() {
+private fun Project.configureSonarVariant(variantName: String) {
     allprojects {
         extensions.configure<SonarExtension> {
-            setAndroidVariant(ANALYZED_VARIANT)
+            setAndroidVariant(variantName)
         }
     }
 }
@@ -92,8 +92,8 @@ private fun Project.configureSonarVariant() {
  * Sources that JaCoCo excludes are excluded here as well. Otherwise SonarQube counts them as
  * uncovered, and its coverage would differ from the JaCoCo report.
  */
-private fun Project.configureSonarCoverage() {
-    val coverageReport = aggregatedCoverageReport()
+private fun Project.configureSonarCoverage(variantName: String) {
+    val coverageReport = aggregatedCoverageReport(variantName)
     subprojects {
         extensions.configure<SonarExtension> {
             properties {
@@ -108,16 +108,24 @@ private fun Project.configureSonarCoverage() {
  * Makes `sonar` generate the reports it imports first: the aggregated coverage report and the
  * Android Lint reports (`lint<Variant>` writes build/reports/lint-results-<variant>.xml).
  */
-private fun Project.configureSonarTaskDependencies() {
+private fun Project.configureSonarTaskDependencies(variantName: String) {
+    val coverageTaskName = coverageTaskName(variantName)
+    val lintTaskName = "lint${variantName.capitalized()}"
     // The aggregated report task is registered in projectsEvaluated, so it is matched lazily.
     tasks.named("sonar").configure {
-        dependsOn(tasks.matching { it.name == COVERAGE_TASK_NAME })
-        dependsOn(subprojects.map { sub -> sub.tasks.matching { it.name == LINT_TASK_NAME } })
+        dependsOn(tasks.matching { it.name == coverageTaskName })
+        dependsOn(subprojects.map { sub -> sub.tasks.matching { it.name == lintTaskName } })
     }
 }
 
-private fun Project.aggregatedCoverageReport(): File =
-    layout.buildDirectory.file("reports/jacoco/$COVERAGE_TASK_NAME/$COVERAGE_TASK_NAME.xml").get().asFile
+private fun Project.aggregatedCoverageReport(variantName: String): File {
+    val taskName = coverageTaskName(variantName)
+    return layout.buildDirectory.file("reports/jacoco/$taskName/$taskName.xml").get().asFile
+}
+
+private fun coverageTaskName(variantName: String): String = "jacocoAggregatedReport${variantName.capitalized()}"
+
+private fun String.capitalized(): String = replaceFirstChar { it.uppercase() }
 
 private fun Project.optionalGradleProperty(name: String): String? =
     providers.gradleProperty(name).orNull?.trim()?.takeIf(String::isNotEmpty)

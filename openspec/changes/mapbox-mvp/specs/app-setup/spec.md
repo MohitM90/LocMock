@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Ensures LocMock is fully set up before use by guiding the user through the device-level prerequisites shared by every flavor, followed by any setup steps that only the installed flavor requires.
+Ensures LocMock is fully set up before use by guiding the user through the device-level prerequisites shared by every provider app, followed by any setup steps that only the installed provider app requires.
 
 ## ADDED Requirements
 
 ### Requirement: Common onboarding steps
-The system SHALL provide a common onboarding flow, identical in every flavor, consisting of these steps in order: grant precise location permission, grant notification permission, and select LocMock as the mock location app in the developer options.
+The system SHALL provide a common onboarding flow, identical in every provider app, consisting of these steps in order: grant precise location permission, grant notification permission, and select LocMock as the mock location app in the developer options.
 
 #### Scenario: First launch on a fresh install
 - **WHEN** the user launches the app for the first time
@@ -47,22 +47,22 @@ The system SHALL guide the user to enable the developer options if they are disa
 - **WHEN** the mock location permission has been granted to LocMock through ADB instead of the developer options
 - **THEN** the system treats the step as complete
 
-### Requirement: Flavor-specific setup steps
-The system SHALL let each flavor contribute its own setup steps, which are shown after the common onboarding is complete. A flavor without its own setup steps SHALL skip the flavor-specific onboarding entirely.
+### Requirement: Provider-specific setup steps
+The system SHALL let each provider app contribute its own setup steps, which are shown after the common onboarding is complete. A provider app without its own setup steps SHALL skip the provider-specific onboarding entirely.
 
-#### Scenario: Flavor with setup steps
-- **WHEN** the common onboarding is complete and the installed flavor reports its setup as incomplete
-- **THEN** the system shows the flavor-specific onboarding
+#### Scenario: Provider app with setup steps
+- **WHEN** the common onboarding is complete and the installed provider app reports its setup as incomplete
+- **THEN** the system shows the provider-specific onboarding
 
-#### Scenario: Flavor without setup steps
-- **WHEN** the common onboarding is complete and the installed flavor has no setup steps
+#### Scenario: Provider app without setup steps
+- **WHEN** the common onboarding is complete and the installed provider app has no setup steps
 - **THEN** the system proceeds directly to the simulation list
 
 ### Requirement: Setup check on app start
-The system SHALL check the common and the flavor-specific setup every time the app is launched, and SHALL route the user to the first incomplete onboarding step before allowing access to any other screen.
+The system SHALL check the common and the provider-specific setup every time the app is launched, and SHALL route the user to the first incomplete onboarding step before allowing access to any other screen.
 
 #### Scenario: Setup complete
-- **WHEN** the app is launched and the common and flavor-specific setup are both complete
+- **WHEN** the app is launched and the common and provider-specific setup are both complete
 - **THEN** the system shows the simulation list without showing any onboarding screen
 
 #### Scenario: Setup revoked since last use

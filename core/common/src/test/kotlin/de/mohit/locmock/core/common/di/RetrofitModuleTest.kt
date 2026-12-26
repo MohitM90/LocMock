@@ -1,15 +1,23 @@
 package de.mohit.locmock.core.common.di
 
+import de.mohit.locmock.core.common.logging.LogLevel
+import de.mohit.locmock.core.common.logging.Logger
+import de.mohit.locmock.core.common.logging.LoggingSink
+import io.mockk.Runs
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
-import io.mockk.slot
 import okhttp3.CookieJar
 import okhttp3.Interceptor
+import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.logging.HttpLoggingInterceptor
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -18,9 +26,7 @@ import retrofit2.converter.scalars.ScalarsConverterFactory
 
 class RetrofitModuleTest {
 
-    private val cookieJarMock = mockk<CookieJar>()
-    private val chainMock = mockk<Interceptor.Chain>()
-    private val responseMock = mockk<Response>()
+    private val loggingSinkMock = mockk<LoggingSink>()
 
     private lateinit var sut: RetrofitModule
 
@@ -29,98 +35,88 @@ class RetrofitModuleTest {
         sut = RetrofitModule
     }
 
-    @Test
-    fun `provideHttpClient uses given cookie jar`() {
-        // Prepare
-        // Act
-        val result = sut.provideHttpClient(cookieJarMock)
-
-        // Assert
-        assertSame(cookieJarMock, result.cookieJar)
+    @AfterEach
+    fun teardown() {
+        Logger.setup()
     }
 
     @Test
-    fun `provideHttpClient adds HttpLoggingInterceptor with body level as network interceptor`() {
+    fun `provideHttpClient sets connect read and call timeouts`() {
         // Prepare
         // Act
-        val result = sut.provideHttpClient(cookieJarMock)
+        val result = sut.provideHttpClient(isDebugBuild = false)
 
         // Assert
-        val interceptor = assertInstanceOf(HttpLoggingInterceptor::class.java, result.networkInterceptors.single())
-        assertEquals(HttpLoggingInterceptor.Level.BODY, interceptor.level)
+        assertEquals(5_000, result.connectTimeoutMillis)
+        assertEquals(5_000, result.readTimeoutMillis)
+        assertEquals(8_000, result.callTimeoutMillis)
     }
 
     @Test
-    fun `provideHttpClient interceptor adds browser headers to request`() {
+    fun `provideHttpClient installs no cache and keeps no cookies`() {
         // Prepare
-        val interceptor = sut.provideHttpClient(cookieJarMock).interceptors.single()
-        val proceededRequest = slot<Request>()
-        every { chainMock.request() } returns Request.Builder().url("https://example.com/").build()
-        every { chainMock.proceed(capture(proceededRequest)) } returns responseMock
-
         // Act
-        val result = interceptor.intercept(chainMock)
+        val result = sut.provideHttpClient(isDebugBuild = true)
 
         // Assert
-        assertSame(responseMock, result)
-        val headers = proceededRequest.captured.headers
-        assertTrue(headers["User-Agent"].orEmpty().startsWith("Mozilla/5.0"))
-        assertTrue(headers["Accept"].orEmpty().startsWith("text/html"))
-        assertEquals("en-US,en;q=0.9", headers["Accept-Language"])
-        assertEquals("1", headers["Dnt"])
-        assertEquals("u=0, i", headers["Priority"])
-        assertEquals("?0", headers["Sec-Ch-Ua-Mobile"])
-        assertEquals("\"Windows\"", headers["Sec-Ch-Ua-Platform"])
-        assertEquals("document", headers["Sec-Fetch-Dest"])
-        assertEquals("navigate", headers["Sec-Fetch-Mode"])
-        assertEquals("none", headers["Sec-Fetch-Site"])
-        assertEquals("?1", headers["Sec-Fetch-User"])
-        assertEquals("1", headers["Upgrade-Insecure-Requests"])
+        assertNull(result.cache)
+        assertSame(CookieJar.NO_COOKIES, result.cookieJar)
     }
 
     @Test
-    fun `provideHttpClient interceptor keeps original headers and request url`() {
+    fun `provideHttpClient adds no interceptors in release builds`() {
         // Prepare
-        val interceptor = sut.provideHttpClient(cookieJarMock).interceptors.single()
-        val proceededRequest = slot<Request>()
-        val originalRequest = Request.Builder()
-            .url("https://example.com/rates")
-            .header("X-Custom", "value")
+        // Act
+        val result = sut.provideHttpClient(isDebugBuild = false)
+
+        // Assert
+        assertTrue(result.interceptors.isEmpty())
+        assertTrue(result.networkInterceptors.isEmpty())
+    }
+
+    @Test
+    fun `provideHttpClient adds HttpLoggingInterceptor with basic level in debug builds`() {
+        // Prepare
+        // Act
+        val result = sut.provideHttpClient(isDebugBuild = true)
+
+        // Assert
+        val interceptor = assertInstanceOf(HttpLoggingInterceptor::class.java, result.interceptors.single())
+        assertEquals(HttpLoggingInterceptor.Level.BASIC, interceptor.level)
+        assertTrue(result.networkInterceptors.isEmpty())
+    }
+
+    @Test
+    fun `provideHttpClient logs request urls without tokens in debug builds`() {
+        // Prepare
+        val messages = mutableListOf<String>()
+        every { loggingSinkMock.log(LogLevel.DEBUG, any(), capture(messages), null) } just Runs
+        Logger.setup(loggingSinkMock)
+        val client = sut.provideHttpClient(isDebugBuild = true).newBuilder()
+            .addInterceptor(::respondWithoutNetwork)
             .build()
-        every { chainMock.request() } returns originalRequest
-        every { chainMock.proceed(capture(proceededRequest)) } returns responseMock
-
-        // Act
-        interceptor.intercept(chainMock)
-
-        // Assert
-        assertEquals(originalRequest.url, proceededRequest.captured.url)
-        assertEquals("value", proceededRequest.captured.header("X-Custom"))
-    }
-
-    @Test
-    fun `provideHttpClient interceptor overrides original header with browser header`() {
-        // Prepare
-        val interceptor = sut.provideHttpClient(cookieJarMock).interceptors.single()
-        val proceededRequest = slot<Request>()
-        val originalRequest = Request.Builder()
-            .url("https://example.com/")
-            .header("Accept-Language", "de-DE")
+        val request = Request.Builder()
+            .url("https://api.mapbox.com/tokens/v2?access_token=pk.secret1&key=secret2&token=secret3&profile=walking")
             .build()
-        every { chainMock.request() } returns originalRequest
-        every { chainMock.proceed(capture(proceededRequest)) } returns responseMock
 
         // Act
-        interceptor.intercept(chainMock)
+        client.newCall(request).execute().close()
 
         // Assert
-        assertEquals(listOf("en-US,en;q=0.9"), proceededRequest.captured.headers("Accept-Language"))
+        val requestLine = messages.first { it.startsWith("--> GET") }
+        assertTrue(requestLine.contains("profile=walking"))
+        assertTrue(messages.any { it.startsWith("<-- 200") })
+        messages.forEach { message ->
+            listOf("pk.secret1", "secret2", "secret3").forEach { secret ->
+                assertFalse(message.contains(secret), "Logged message contains a token: $message")
+            }
+        }
     }
 
     @Test
     fun `provideRetrofit uses given http client and localhost base url`() {
         // Prepare
-        val httpClient = sut.provideHttpClient(cookieJarMock)
+        val httpClient = sut.provideHttpClient(isDebugBuild = false)
 
         // Act
         val result = sut.provideRetrofit(httpClient)
@@ -133,7 +129,7 @@ class RetrofitModuleTest {
     @Test
     fun `provideRetrofit registers scalars converter before json converter`() {
         // Prepare
-        val httpClient = sut.provideHttpClient(cookieJarMock)
+        val httpClient = sut.provideHttpClient(isDebugBuild = false)
 
         // Act
         val result = sut.provideRetrofit(httpClient)
@@ -143,4 +139,13 @@ class RetrofitModuleTest {
         assertInstanceOf(ScalarsConverterFactory::class.java, customFactories[0])
         assertTrue(customFactories[1].javaClass.name.contains("kotlinx.serialization"))
     }
+
+    /** Terminal interceptor that answers every request with an empty 200 response. */
+    private fun respondWithoutNetwork(chain: Interceptor.Chain): Response =
+        Response.Builder()
+            .request(chain.request())
+            .protocol(Protocol.HTTP_1_1)
+            .code(200)
+            .message("OK")
+            .build()
 }

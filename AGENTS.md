@@ -2,12 +2,14 @@
 
 ## Project Overview
 
-LocMock is a newly created Android application foundation. Its product features have not been implemented yet; guidance in this file describes the intended structure and shared conventions for future work.
+LocMock is an Android app that mocks the device location for testing location-aware apps: it moves a mocked position along real driving or walking routes and can be controlled from the app, a notification, or ADB. The first release is the Mapbox app (`:app:mapbox`) and needs no Google Play Services. Guidance in this file describes the structure and shared conventions for all work.
 
 - **Language / UI:** Kotlin, Jetpack Compose, Material 3
 - **DI:** Hilt (via KSP)
 - **Networking:** Retrofit + OkHttp, kotlinx.serialization
-- **Persistence:** Add the storage technology appropriate to the feature (for example Room or DataStore)
+- **Navigation:** Navigation 3 (back stack owned by `:app:shell`)
+- **Maps / routing:** Mapbox Maps SDK (Compose extension) and Mapbox Directions API in the Mapbox app
+- **Persistence:** Room for saved simulations, DataStore for settings and tokens
 - **Concurrency:** Kotlin Coroutines / Flow
 - **SDK:** Follow the SDK and JVM values in `libs.versions.toml` and the convention plugins
 - **Quality tooling:** JaCoCo (aggregated coverage), SonarQube Cloud, OWASP Dependency-Check, license report
@@ -18,11 +20,52 @@ Multi-module Gradle project (`settings.gradle.kts`):
 
 | Module | Type | Purpose |
 |---|---|---|
-| `:app` | Android application | Entry point (`App`, `MainActivity`), wires the modules together |
-| `:core:common` | Kotlin/JVM library | Platform-independent shared code: DI modules (Retrofit, dispatchers, qualifiers), `Logger`, serializers, utilities |
+| `:app:shell` | Android library | App shell shared by every provider app: `MainActivity`, base `LocMockApplication`, Navigation 3 back stack, shared manifest entries and resources; wires the shared modules together |
+| `:app:mapbox` | Android application (mapbox) | Mapbox app (`de.mohit.locmock.mapbox`): `@HiltAndroidApp` class, app name and icon; binds the Mapbox modules to the shared extension points |
+| `:feature:onboarding` | Android library | Common onboarding steps (permissions, mock location app) |
+| `:feature:simulations` | Android library | Simulation list |
+| `:feature:editor` | Android library | Map editor for source, target, and waypoints |
+| `:feature:settings` | Android library | Settings, with a slot for the provider's settings section |
+| `:feature:remote-control` | Android library | Foreground service, notification, ADB receiver |
+| `:feature:mapbox-setup` | Android library (mapbox) | Mapbox token onboarding and token settings section |
+| `:core:common` | Kotlin/JVM library | Platform-independent shared code: DI modules (Retrofit, dispatchers, qualifiers), `Logger`, `GeoPoint`, serializers, utilities |
 | `:core:framework` | Android library | Android-specific implementations of `core:common` abstractions (e.g. `LogcatSink`) |
 | `:core:ui` | Android library | Compose theme and reusable UI components |
+| `:core:simulation` | Android library | Simulation engine and session, shared by the features that run simulations |
+| `:core:map:api` | Android library | Map composable contract and its models |
+| `:core:map:mapbox` | Android library (mapbox) | Mapbox implementation of the map contract |
+| `:data:simulations` | Android library | Saved simulations (Room) |
+| `:data:settings` | Android library | App settings (DataStore) |
+| `:data:setup` | Android library | Device setup checks and provider setup requirements |
+| `:data:mock-location` | Android library | Mock location injection through `LocationManager` test providers |
+| `:data:routing:api` | Kotlin/JVM library | Routing contract and models |
+| `:data:routing:mapbox` | Android library (mapbox) | Routing through the Mapbox Directions API |
+| `:data:mapbox-token` | Android library (mapbox) | Mapbox token storage and validation |
 | `build-logic` | Included build | Convention plugins that share Gradle configuration |
+
+### Module structure
+
+- **`:feature:*`** modules contain screens, ViewModels, and feature-specific services. Features never
+  depend on each other; `:app:shell` mediates between them.
+- **`:core:*`** modules contain code shared by several features: platform-independent basics
+  (`:core:common`), UI components, the simulation engine, and the map contract.
+- **`:data:*`** modules contain repositories and data sources. Data sources are `internal`;
+  repositories are the module's public API.
+- **API and implementation split:** where a provider can be swapped, an `:api` module holds the
+  contract and its models (`:core:map:api`, `:data:routing:api`) and a provider module implements it
+  (`:core:map:mapbox`, `:data:routing:mapbox`). Shared modules depend only on the `:api` module.
+- **Models are owned by their modules.** There is no shared model module; a type lives in the
+  module that owns the concept (e.g. `GeoPoint` in `:core:common`, `Route` in `:data:routing:api`,
+  `SimulationDefinition` in `:data:simulations`).
+- **One application module per map provider.** There are no product flavors. `:app:shell` holds
+  everything the apps share; each provider app (e.g. `:app:mapbox`) depends on `:app:shell` and its
+  provider modules, and is the only module that references them. Shared modules expose extension
+  points (e.g. Hilt multibindings) that the provider app binds. A new provider is a new
+  `:app:<provider>` module, not a change to the existing apps.
+- **Navigation 3:** each feature declares its destinations as `@Serializable` `NavKey`s and exposes
+  an `EntryProviderScope` extension that registers its entries, taking navigation callbacks as
+  parameters. `:app:shell` owns the back stack and passes lambdas that push or pop keys. Only IDs travel
+  between destinations. ViewModels are scoped to their entries and obtained with `hiltViewModel()`.
 
 All production code is organized into
 **layers by package** (Google's recommended UI → Domain → Data layering).
@@ -60,7 +103,17 @@ Convention plugins (IDs defined in `gradle/libs.versions.toml`):
 
 - `android-application-convention`, `android-library-convention`, `kotlin-jvm-convention`: SDK levels, Kotlin, JUnit Platform, JaCoCo per module.
 - `jacoco-aggregated-report-convention`, `sonarqube-convention`, `dependency-check-convention`: applied to the root project.
-- `license-report-convention`: applied to `:app`.
+- `license-report-convention`: applied to every application module (`:app:<provider>`).
+
+The convention plugins do not enable Compose. A module that uses Compose applies the `kotlin-compose`
+plugin, sets `buildFeatures { compose = true }`, and imports the Compose BOM
+(`implementation(platform(libs.androidx.compose.bom))`), so transitive Compose dependencies resolve to
+the BOM's versions. All other modules leave Compose disabled.
+
+All modules have only the `debug` and `release` variants. APKs are named
+`LocMock-<App>-<variant>-<version>.apk` (e.g. `LocMock-Mapbox-release-1.0.0.apk`). SonarQube analyzes
+the variant given by the Gradle property `sonar.androidVariant` in every module (default `release` in
+`gradle.properties`; override with `-Psonar.androidVariant=<variant>`).
 
 App versioning is read from `version.properties` (`major`/`minor`/`patch`). The version name is `major.minor.patch` on `main`/`master`, `major.minor.patch-<shortHash>` on other branches in CI and `major.minor.patch-dev` for local builds; commit hash and branch come from `-P` properties or GitHub Actions environment variables. Release signing requires `keystore.properties` in the project root.
 
@@ -257,15 +310,15 @@ Use `gradlew.bat` on Windows and `./gradlew` on macOS/Linux.
 
 | Task | Command |
 |---|---|
-| Build debug APK | `./gradlew :app:assembleDebug` |
-| Build release APK (needs `keystore.properties`) | `./gradlew :app:assembleRelease` |
+| Build debug APK | `./gradlew :app:mapbox:assembleDebug` |
+| Build release APK (needs `keystore.properties`) | `./gradlew :app:mapbox:assembleRelease` |
 | Run all unit tests | `./gradlew test` |
 | Run unit tests of one module | `./gradlew :<module>:testDebugUnitTest` or `./gradlew :<module>:test` |
 | Run a single test class | `./gradlew :<module>:testDebugUnitTest --tests "*ExampleServiceTest"` |
 | Run instrumented tests (device/emulator required) | `./gradlew connectedDebugAndroidTest` |
 | Android Lint | `./gradlew lintRelease` |
 | Aggregated coverage report | `./gradlew jacocoAggregatedReportRelease` (output: `build/reports/jacoco/jacocoAggregatedReportRelease/`) |
-| SonarQube analysis | `./gradlew sonar` (requires `SONAR_TOKEN`) |
+| SonarQube analysis | `./gradlew sonar -Psonar.androidVariant=release` (requires `SONAR_TOKEN`) |
 | OWASP dependency check | `./gradlew dependencyCheckAggregate --no-parallel` |
-| License report | `./gradlew :app:licenseReleaseReport` |
+| License report | `./gradlew :app:mapbox:licenseReleaseReport` |
 | Clean | `./gradlew clean` |

@@ -74,7 +74,7 @@ If a start request cannot be fulfilled, the service SHALL log the reason, post a
 - **THEN** a notification states the routing failure and the service stops
 
 ### Requirement: ADB command interface
-The system SHALL accept control commands as explicit broadcasts sent through ADB: stop, pause, resume, faster, slower, and status. Flavors MAY add their own commands. Every command SHALL return a result code indicating success or failure and a human-readable result text.
+The system SHALL accept control commands as explicit broadcasts sent through ADB: stop, pause, resume, faster, slower, and status. Provider apps MAY add their own commands. Every command SHALL return a result code indicating success or failure and a human-readable result text.
 
 #### Scenario: Pause command
 - **WHEN** the pause command is sent while a route simulation is running

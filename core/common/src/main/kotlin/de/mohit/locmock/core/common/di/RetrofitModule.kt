@@ -1,32 +1,52 @@
 package de.mohit.locmock.core.common.di
 
+import de.mohit.locmock.core.common.logging.Logger
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import kotlinx.serialization.StringFormat
 import kotlinx.serialization.json.Json
-import okhttp3.Headers.Companion.toHeaders
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.converter.scalars.ScalarsConverterFactory
+import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
+/**
+ * Provides the shared [OkHttpClient] and [Retrofit] instance. Modules that call an API derive
+ * their own Retrofit instance from the shared one with `newBuilder().baseUrl(...)`.
+ *
+ * The client installs no HTTP cache, so no API response is written to disk, and keeps no cookies.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 object RetrofitModule {
 
-    private const val USER_AGENT =
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36 Edg/138.0.0.0"
-    private const val ACCEPT = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
-    private const val ACCEPT_LANGUAGE = "en-US,en;q=0.9"
-    private const val SEC_CH_UA = "\"Not)A;Brand\";v=\"8\", \"Chromium\";v=\"138\", \"Microsoft Edge\";v=\"138\""
+    internal const val CONNECT_TIMEOUT_SECONDS = 5L
+    internal const val READ_TIMEOUT_SECONDS = 5L
+
+    /**
+     * Upper bound for a complete call. Keeps commands that wait for a request (e.g. the ADB set-token
+     * command) within the broadcast time limit.
+     */
+    internal const val CALL_TIMEOUT_SECONDS = 8L
+
+    /** Query parameters that carry credentials and are redacted from logged URLs. */
+    internal val REDACTED_QUERY_PARAMETERS = listOf("access_token", "key", "token")
 
     private val jsonConverter: StringFormat = Json { ignoreUnknownKeys = true }
 
+    /**
+     * Provides the shared [Retrofit] instance with a placeholder base URL, a scalars converter and a
+     * JSON converter that ignores unknown keys.
+     *
+     * @param httpClient Client that executes the calls.
+     * @return The shared Retrofit instance.
+     */
     @Provides
     @Singleton
     fun provideRetrofit(httpClient: OkHttpClient): Retrofit {
@@ -38,41 +58,33 @@ object RetrofitModule {
             .build()
     }
 
+    /**
+     * Provides the shared [OkHttpClient] with connect, read and call timeouts. In debug builds,
+     * requests and responses are logged to [Logger] at the [HttpLoggingInterceptor.Level.BASIC]
+     * level, with the [REDACTED_QUERY_PARAMETERS] redacted.
+     *
+     * @param isDebugBuild Whether the app is a debug build.
+     * @return The shared HTTP client.
+     */
     @Provides
     @Singleton
-    fun provideHttpClient(cookieJar: okhttp3.CookieJar): OkHttpClient {
+    fun provideHttpClient(@DebugBuild isDebugBuild: Boolean): OkHttpClient {
         val httpClient = OkHttpClient.Builder()
-            .cookieJar(cookieJar)
+            .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .callTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
 
-        httpClient.addInterceptor {
-            val originalHeaders = it.request().headers
-            val interceptedHeaders = listOf(
-                "User-Agent" to USER_AGENT,
-                "Accept" to ACCEPT,
-                "Accept-Language" to ACCEPT_LANGUAGE,
-                "Dnt" to "1",
-                "Priority" to "u=0, i",
-                "Sec-Ch-Ua" to SEC_CH_UA,
-                "Sec-Ch-Ua-Mobile" to "?0",
-                "Sec-Ch-Ua-Platform" to "\"Windows\"",
-                "Sec-Fetch-Dest" to "document",
-                "Sec-Fetch-Mode" to "navigate",
-                "Sec-Fetch-Site" to "none",
-                "Sec-Fetch-User" to "?1",
-                "Upgrade-Insecure-Requests" to "1",
-            )
-            it.request().newBuilder()
-                .headers((originalHeaders + interceptedHeaders).toMap().toHeaders())
-                .build().let { request ->
-                    it.proceed(request)
-                }
+        if (isDebugBuild) {
+            httpClient.addInterceptor(createLoggingInterceptor())
         }
-
-        httpClient.addNetworkInterceptor(
-            HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BODY)
-        )
 
         return httpClient.build()
     }
+
+    private fun createLoggingInterceptor(): HttpLoggingInterceptor =
+        HttpLoggingInterceptor { message -> Logger.d { message } }.apply {
+            level = HttpLoggingInterceptor.Level.BASIC
+            REDACTED_QUERY_PARAMETERS.forEach { redactQueryParams(it) }
+        }
 
 }
