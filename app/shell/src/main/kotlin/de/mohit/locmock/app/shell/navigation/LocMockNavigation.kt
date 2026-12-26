@@ -1,11 +1,6 @@
 package de.mohit.locmock.app.shell.navigation
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -16,10 +11,14 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldValue
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
+import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
+import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -80,10 +79,19 @@ internal fun LocMockNavigation(
     }
 
     val currentKey = backStack.lastOrNull()
-    val adaptiveSuiteType = NavigationSuiteScaffoldDefaults.navigationSuiteType(
+    val suiteType = NavigationSuiteScaffoldDefaults.navigationSuiteType(
         currentWindowAdaptiveInfoV2(),
     )
-    val suiteType = if (TopLevelDestination.entries.any { it.key == currentKey }) adaptiveSuiteType else NavigationSuiteType.None
+    val isTopLevel = TopLevelDestination.entries.any { it.key == currentKey }
+    val suiteState = rememberNavigationSuiteScaffoldState(
+        initialValue = if (isTopLevel) NavigationSuiteScaffoldValue.Visible else NavigationSuiteScaffoldValue.Hidden,
+    )
+    // The scaffold animates the navigation itself whenever the state's value changes. show() only
+    // changes the value at the end of its own animation, so snapping keeps the navigation in sync
+    // with the screen transition in both directions.
+    LaunchedEffect(isTopLevel) {
+        suiteState.snapTo(if (isTopLevel) NavigationSuiteScaffoldValue.Visible else NavigationSuiteScaffoldValue.Hidden)
+    }
 
     NavigationSuiteScaffold(
         navigationItems = {
@@ -105,19 +113,21 @@ internal fun LocMockNavigation(
         },
         modifier = modifier,
         navigationSuiteType = suiteType,
+        state = suiteState,
         primaryActionContent = {
-            AnimatedVisibility(
+            // animateFloatingActionButton scales and fades only while drawing, so the FAB's shadow
+            // is not clipped and taps during the animation are still hit-tested against its real bounds.
+            val visibilityModifier = Modifier.animateFloatingActionButton(
                 visible = currentKey == SimulationListKey,
-                enter = scaleIn() + fadeIn(),
-                exit = scaleOut() + fadeOut(),
-            ) {
-                NewSimulationButton(
-                    expanded = suiteType != NavigationSuiteType.NavigationRail && suiteType != NavigationSuiteType.WideNavigationRailCollapsed,
-                    onClick = { backStack.add(EditorKey()) },
-                    // The wide navigation rail places its header without padding.
-                    modifier = if (suiteType in WIDE_RAIL_TYPES) Modifier.padding(start = WIDE_RAIL_HEADER_PADDING) else Modifier,
-                )
-            }
+                alignment = Alignment.BottomEnd,
+            )
+            NewSimulationButton(
+                expanded = suiteType != NavigationSuiteType.NavigationRail && suiteType != NavigationSuiteType.WideNavigationRailCollapsed,
+                // Taps that arrive before the button disappears must not open a second editor.
+                onClick = { if (backStack.lastOrNull() == SimulationListKey) backStack.add(EditorKey()) },
+                // The wide navigation rail places its header without padding.
+                modifier = if (suiteType in WIDE_RAIL_TYPES) visibilityModifier.padding(start = WIDE_RAIL_HEADER_PADDING) else visibilityModifier,
+            )
         },
     ) {
         NavDisplay(
