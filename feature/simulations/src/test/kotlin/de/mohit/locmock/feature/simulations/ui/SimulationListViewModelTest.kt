@@ -270,7 +270,7 @@ class SimulationListViewModelTest {
     }
 
     @Test
-    fun `onStartClick shows a storage error when the simulation cannot be read`() = runTest(dispatcher) {
+    fun `onStartClick shows a read error when the simulation cannot be read`() = runTest(dispatcher) {
         // Prepare
         backgroundScope.launch { sut.uiState.collect {} }
         coEvery { simulationRepositoryMock.findById(1) } throws IOException("disk")
@@ -279,7 +279,7 @@ class SimulationListViewModelTest {
         sut.onStartClick(1)
 
         // Assert
-        assertEquals(SimulationListMessage.STORAGE, sut.uiState.value.message)
+        assertEquals(SimulationListMessage.READ_FAILED, sut.uiState.value.message)
         verify(exactly = 0) { simulationServiceMock.start(any()) }
     }
 

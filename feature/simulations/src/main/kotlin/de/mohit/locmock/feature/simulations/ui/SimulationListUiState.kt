@@ -111,6 +111,9 @@ enum class SimulationListMessage(@param:StringRes val messageRes: Int) {
     /** A change to the saved simulations could not be stored. */
     STORAGE(R.string.simulations_error_storage),
 
+    /** The saved simulation could not be read. */
+    READ_FAILED(R.string.simulations_error_read),
+
     /** The simulation was deleted in the meantime. */
     NOT_FOUND(R.string.simulations_error_not_found),
 

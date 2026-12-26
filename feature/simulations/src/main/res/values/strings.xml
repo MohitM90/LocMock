@@ -25,6 +25,7 @@
     <string name="simulations_name_error_blank">Enter a name.</string>
     <string name="simulations_name_error_duplicate">A simulation with this name already exists.</string>
     <string name="simulations_error_storage">The change could not be saved. Try again.</string>
+    <string name="simulations_error_read">The simulation could not be read. Try again.</string>
     <string name="simulations_error_not_found">The simulation no longer exists.</string>
     <string name="simulations_error_no_route">No route was found between the points of this simulation.</string>
     <string name="simulations_error_network">The route could not be computed. Check the internet connection.</string>

@@ -90,7 +90,7 @@ class SimulationListViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 Logger.e(e) { "Reading the simulation to start failed" }
-                showMessage(SimulationListMessage.STORAGE)
+                showMessage(SimulationListMessage.READ_FAILED)
                 return@launch
             }
             if (definition == null) {
