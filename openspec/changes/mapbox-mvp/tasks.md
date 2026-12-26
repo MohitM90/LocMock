@@ -46,7 +46,7 @@
 
 - [ ] 8.1 Implement `:feature:onboarding` (precise location with a permanently-denied fallback to app settings, notifications on API 33+, developer options guidance, mock location app selection with re-check on resume) with its `NavKey`s and entry registration, and verify ViewModel unit tests plus a Compose UI instrumented test of step progression
 - [ ] 8.2 Implement the Navigation 3 shell in `:app:shell` (back stack, entry registration of all features with navigation callbacks, the `ProviderOnboarding` extension point, ViewModel entry decorator, splash-screen start-up gate building the initial back stack from `SetupRepository`), and verify on a device that a revoked permission, mock location app, or token leads back to the right step
-- [ ] 8.3 Implement the provider wiring in `:app:mapbox` (`SetupRequirement`, `ProviderOnboarding`, `ProviderSettingsSection`, `RoutingRepository` and `MapContent` bindings; the `ProviderCommandHandler` follows in 11.3), and verify `gradlew.bat :app:mapbox:assembleDebug` succeeds and onboarding shows the token step after the common steps
+- [ ] 8.3 Implement the provider wiring in `:app:mapbox` (`SetupRequirement`, `ProviderOnboarding`, `ProviderSettingsSection`, `RoutingRepository` and `MapContent` bindings, and calling `MapboxTokenRepository.initialize()` before the start-up gate opens; the `ProviderCommandHandler` follows in 11.3), and verify `gradlew.bat :app:mapbox:assembleDebug` succeeds and onboarding shows the token step after the common steps
 
 ## 9. Simulation list (`:feature:simulations`)
 
@@ -55,7 +55,7 @@
 ## 10. Map editor (`:feature:editor`)
 
 - [ ] 10.1 Implement the editor ViewModel (in-memory draft, the long-press sequence source, target, then previous target to waypoint, point limit from `maxPoints`, marker removal with the promotion rules from design.md, static-location state, travel mode, debounced route recomputation, typed routing error messages, multiplier and repeat mode, save with name validation, unsaved-changes detection, start from the draft), and verify unit tests cover each route-planning scenario
-- [ ] 10.2 Implement the editor screen with `MapContent`, the current-location control, the route summary (distance and duration) or static-location hint, the playback controls hidden for static locations, and the save and discard dialogs, with its `NavKey` (optional simulation id) and entry registration, and verify a Compose UI instrumented test of the unsaved-changes dialog using a fake `MapContent`, and verify manually on a device with the Mapbox app that markers, the route, the simulated position, and the Mapbox logo and attribution render
+- [ ] 10.2 Implement the editor screen with `MapContent`, the current-location control, the route summary (distance and duration) or static-location hint, the playback controls hidden for static locations, and the save and discard dialogs, with its `NavKey` (optional simulation id) and entry registration, and verify a Compose UI instrumented test of the unsaved-changes dialog using a fake `MapContent`, and verify manually on a device with the Mapbox app that markers (a distinct shape per type), the route, the simulated position, and the Mapbox logo and attribution render
 
 ## 11. Foreground service, notification, and ADB (`:feature:remote-control`)
 

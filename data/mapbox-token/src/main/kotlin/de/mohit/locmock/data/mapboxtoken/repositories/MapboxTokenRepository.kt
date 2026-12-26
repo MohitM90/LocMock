@@ -7,10 +7,12 @@ import de.mohit.locmock.data.mapboxtoken.datasources.MapboxTokenSdkDataSource
 import de.mohit.locmock.data.mapboxtoken.models.MapboxTokenError
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import retrofit2.HttpException
 import java.io.IOException
 import javax.inject.Inject
+import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 
 private const val PUBLIC_TOKEN_PREFIX = "pk."
@@ -20,27 +22,44 @@ private const val SECRET_TOKEN_PREFIX = "sk."
  * The single source of truth for the Mapbox access token the user provided. It stores the token
  * on the device, validates new tokens with the Mapbox Tokens API before storing them, and keeps
  * the token used by the Mapbox SDKs in sync with the stored one.
+ *
+ * The SDK token is process-wide state, so it is changed only on one serialized path: [initialize]
+ * and every change of the stored token update storage and SDK together under one lock. Reading the
+ * token has no side effects. This keeps a slow reader from applying an outdated token after the
+ * stored token was replaced or removed. The repository is a singleton so the lock is process-wide.
  */
+@Singleton
 class MapboxTokenRepository @Inject internal constructor(
     private val localDataSource: MapboxTokenLocalDataSource,
     private val remoteDataSource: MapboxTokenRemoteDataSource,
     private val sdkDataSource: MapboxTokenSdkDataSource,
 ) {
 
+    private val mutex = Mutex()
+
     /**
-     * Observes the stored token and hands every emitted value to the Mapbox SDKs.
+     * Hands the stored token to the Mapbox SDKs. Must be called once at start-up, before any map
+     * is created or any Mapbox request is made.
+     */
+    suspend fun initialize() {
+        mutex.withLock {
+            sdkDataSource.applyToken(localDataSource.observeToken().first())
+        }
+    }
+
+    /**
+     * Observes the stored token.
      *
      * @return A flow of the stored token, or `null` while no token is stored.
      */
-    fun observeToken(): Flow<String?> =
-        localDataSource.observeToken().onEach { sdkDataSource.applyToken(it) }
+    fun observeToken(): Flow<String?> = localDataSource.observeToken()
 
     /**
      * Returns the stored token for callers that need it once, e.g. to authorize a request.
      *
      * @return The stored token, or `null` if no token is stored.
      */
-    suspend fun getToken(): String? = observeToken().first()
+    suspend fun getToken(): String? = localDataSource.observeToken().first()
 
     /**
      * Checks the input and stores it as the new token if Mapbox confirms it as valid. Surrounding
@@ -60,8 +79,10 @@ class MapboxTokenRepository @Inject internal constructor(
                     throw MapboxTokenError.NotPublicToken()
             }
             if (!validate(token)) throw MapboxTokenError.Invalid()
-            store(token)
-            sdkDataSource.applyToken(token)
+            mutex.withLock {
+                store(token)
+                sdkDataSource.applyToken(token)
+            }
             Result.success(Unit)
         } catch (e: MapboxTokenError) {
             Logger.w { "Mapbox token rejected: ${e.message}" }
@@ -76,8 +97,10 @@ class MapboxTokenRepository @Inject internal constructor(
      */
     suspend fun removeToken(): Result<Unit> =
         try {
-            localDataSource.removeToken()
-            sdkDataSource.applyToken(null)
+            mutex.withLock {
+                localDataSource.removeToken()
+                sdkDataSource.applyToken(null)
+            }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e

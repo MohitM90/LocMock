@@ -11,9 +11,18 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
+import io.mockk.verifyOrder
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -24,7 +33,10 @@ import retrofit2.HttpException
 import retrofit2.Response
 import java.io.IOException
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class MapboxTokenRepositoryTest {
+
+    private val dispatcher = UnconfinedTestDispatcher()
 
     private val localDataSourceMock = mockk<MapboxTokenLocalDataSource>()
     private val remoteDataSourceMock = mockk<MapboxTokenRemoteDataSource>()
@@ -134,7 +146,7 @@ class MapboxTokenRepositoryTest {
     }
 
     @Test
-    suspend fun `getToken returns the stored token and applies it to the SDK`() {
+    suspend fun `getToken returns the stored token without changing the SDK token`() {
         // Prepare
         every { localDataSourceMock.observeToken() } returns flowOf("pk.stored")
 
@@ -143,7 +155,43 @@ class MapboxTokenRepositoryTest {
 
         // Assert
         assertEquals("pk.stored", result)
-        verify { sdkDataSourceMock.applyToken("pk.stored") }
+        verify(exactly = 0) { sdkDataSourceMock.applyToken(any()) }
+    }
+
+    @Test
+    suspend fun `initialize applies the stored token to the SDK`() {
+        // Prepare
+        every { localDataSourceMock.observeToken() } returns flowOf("pk.stored")
+
+        // Act
+        sut.initialize()
+
+        // Assert
+        verify(exactly = 1) { sdkDataSourceMock.applyToken("pk.stored") }
+    }
+
+    @Test
+    fun `removeToken waits for a running initialize so the SDK ends without a token`() = runTest(dispatcher) {
+        // Prepare
+        val storedRead = CompletableDeferred<String?>()
+        every { localDataSourceMock.observeToken() } returns flow { emit(storedRead.await()) }
+        coEvery { localDataSourceMock.removeToken() } just Runs
+        val initializing = launch { sut.initialize() }
+        val removing = async { sut.removeToken() }
+        val removedBeforeReadCompleted = removing.isCompleted
+
+        // Act
+        storedRead.complete("pk.old")
+        initializing.join()
+        val result = removing.await()
+
+        // Assert
+        assertFalse(removedBeforeReadCompleted)
+        assertTrue(result.isSuccess)
+        verifyOrder {
+            sdkDataSourceMock.applyToken("pk.old")
+            sdkDataSourceMock.applyToken(null)
+        }
     }
 
     @Test
