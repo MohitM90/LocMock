@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="startup_error_title">LocMock could not start</string>
+    <string name="startup_error_description">The stored settings could not be read. Try again; if the problem persists, clear the app\'s storage in the system settings.</string>
+    <string name="startup_error_retry">Try again</string>
+</resources>

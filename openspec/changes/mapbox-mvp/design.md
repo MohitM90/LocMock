@@ -96,7 +96,7 @@ Models live in the module that owns the concept; there is no shared model module
 | `SimulationState`, `SimulationService` | `:core:simulation` | |
 | `MapContent`, markers, camera | `:core:map:api` | |
 | `ProviderCommandHandler` | `:feature:remote-control` | Extension point for provider-specific ADB commands (multibound map from action to handler). |
-| `ProviderSettingsSection` | `:feature:settings` | Extension point for a composable settings section (optional binding). |
+| `ProviderSettingsSection` | `:feature:settings` | Extension point for a composable settings section (nullable binding: each provider app provides `ProviderSettingsSection?`, `null` if it has none). |
 | `ProviderOnboarding` | `:app:shell` | Extension point for the provider's onboarding: the `NavKey` of its first step and a function that registers its Nav3 entries. Every application module binds it; a provider app without setup steps binds one without entries. |
 
 `:core:simulation` accepts a complete `SimulationDefinition` and never reads storage. Callers resolve saved simulations through `SimulationRepository` first: the list, the editor, and the ADB receiver when started by name or ID. This keeps the engine independent of Room.

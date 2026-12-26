@@ -3,13 +3,18 @@ package de.mohit.locmock.feature.mapboxsetup.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -68,28 +73,41 @@ fun MapboxTokenSettingsSection(
     onConfirmRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(R.string.mapbox_token_settings_title), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(R.string.mapbox_token_settings_token_label), style = MaterialTheme.typography.labelLarge)
-        if (state.isTokenUnreadable) {
-            Text(
-                text = stringResource(R.string.mapbox_token_settings_read_error),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-            )
-            return@Column
-        }
+    Column(modifier = modifier) {
         Text(
-            text = state.maskedToken ?: stringResource(R.string.mapbox_token_settings_no_token),
-            style = MaterialTheme.typography.bodyMedium,
+            text = stringResource(R.string.mapbox_token_settings_title),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = onReplaceClick) {
-                Text(stringResource(R.string.mapbox_token_settings_replace))
-            }
-            if (state.maskedToken != null) {
-                TextButton(onClick = onRemoveClick) {
-                    Text(stringResource(R.string.mapbox_token_settings_remove))
+        ListItem(
+            leadingContent = { Icon(painter = painterResource(R.drawable.ic_key), contentDescription = null) },
+            supportingContent = {
+                if (state.isTokenUnreadable) {
+                    Text(
+                        text = stringResource(R.string.mapbox_token_settings_read_error),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                } else {
+                    Text(state.maskedToken ?: stringResource(R.string.mapbox_token_settings_no_token))
+                }
+            },
+        ) {
+            Text(stringResource(R.string.mapbox_token_settings_token_label))
+        }
+        if (!state.isTokenUnreadable) {
+            // Aligned with the list item's text, after its 16 dp padding, 24 dp icon, and 16 dp gap.
+            Row(
+                modifier = Modifier.padding(start = 56.dp, end = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilledTonalButton(onClick = onReplaceClick) {
+                    Text(stringResource(R.string.mapbox_token_settings_replace))
+                }
+                if (state.maskedToken != null) {
+                    TextButton(onClick = onRemoveClick) {
+                        Text(stringResource(R.string.mapbox_token_settings_remove))
+                    }
                 }
             }
         }

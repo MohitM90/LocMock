@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="simulations_title">Simulations</string>
+    <string name="simulations_create">New simulation</string>
+    <string name="simulations_empty_title">No simulations yet</string>
+    <string name="simulations_empty_description">Create a simulation to drive or walk along a route, or to stay at a single place.</string>
+</resources>

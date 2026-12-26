@@ -15,6 +15,11 @@ android {
 dependencies {
     // Compose
     implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material3.adaptive)
+    implementation(libs.androidx.compose.material3.adaptive.navigation.suite)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    debugImplementation(libs.androidx.compose.ui.tooling)
 
     // Modules
     implementation(project(":core:common"))
@@ -38,6 +43,10 @@ dependencies {
 
     // Compose Extensions
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+
+    // KotlinX
+    implementation(libs.kotlinx.coroutines.core)
 
     // Navigation 3
     implementation(libs.androidx.navigation3.runtime)
@@ -46,4 +55,11 @@ dependencies {
 
     // Splash screen
     implementation(libs.androidx.core.splashscreen)
+
+    // Unit Tests
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockk)
+    testRuntimeOnly(libs.junit.platform)
 }

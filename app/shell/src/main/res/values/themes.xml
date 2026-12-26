@@ -1,0 +1,7 @@
+<resources>
+    <!-- Shown by the splash screen until the start-up gate opens, then replaced by the app theme. -->
+    <style name="Theme.LocMock.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@android:color/white</item>
+        <item name="postSplashScreenTheme">@style/Base.Theme.LocMock</item>
+    </style>
+</resources>
