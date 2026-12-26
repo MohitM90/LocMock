@@ -1,6 +1,7 @@
 package de.mohit.locmock.data.routing.mapbox.models
 
 import android.annotation.SuppressLint
+import de.mohit.locmock.core.common.annotations.ExcludeFromJacocoGeneratedReport
 import kotlinx.serialization.Serializable
 
 /**
@@ -10,6 +11,7 @@ import kotlinx.serialization.Serializable
  * @property message A description of the error, if the request failed.
  * @property routes The computed routes, the best first; empty unless [code] is `Ok`.
  */
+@ExcludeFromJacocoGeneratedReport
 @SuppressLint("UnsafeOptInUsageError")
 @Serializable
 internal data class DirectionsResponse(
@@ -26,6 +28,7 @@ internal data class DirectionsResponse(
  * @property duration The estimated travel time in seconds.
  * @property legs The legs between consecutive requested coordinates.
  */
+@ExcludeFromJacocoGeneratedReport
 @SuppressLint("UnsafeOptInUsageError")
 @Serializable
 internal data class DirectionsRoute(
@@ -42,6 +45,7 @@ internal data class DirectionsRoute(
  * @property duration The estimated travel time of the leg in seconds.
  * @property annotation The per-segment annotations of the leg's geometry, if requested.
  */
+@ExcludeFromJacocoGeneratedReport
 @SuppressLint("UnsafeOptInUsageError")
 @Serializable
 internal data class DirectionsLeg(
@@ -57,6 +61,7 @@ internal data class DirectionsLeg(
  * @property speed The speed of each segment in meters per second, if available.
  * @property distance The length of each segment in meters, if available.
  */
+@ExcludeFromJacocoGeneratedReport
 @SuppressLint("UnsafeOptInUsageError")
 @Serializable
 internal data class DirectionsAnnotation(

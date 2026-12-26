@@ -1,5 +1,6 @@
 package de.mohit.locmock.feature.mapboxsetup.ui.settings
 
+import de.mohit.locmock.core.common.annotations.ExcludeFromJacocoGeneratedReport
 import de.mohit.locmock.feature.mapboxsetup.ui.models.TokenEntryError
 import de.mohit.locmock.feature.mapboxsetup.ui.models.TokenEntryUiState
 
@@ -14,6 +15,7 @@ import de.mohit.locmock.feature.mapboxsetup.ui.models.TokenEntryUiState
  * @property isRemoving `true` while the stored token is removed.
  * @property removeError The reason why the token could not be removed, or `null`.
  */
+@ExcludeFromJacocoGeneratedReport
 data class MapboxTokenSettingsUiState(
     val maskedToken: String? = null,
     val isTokenUnreadable: Boolean = false,

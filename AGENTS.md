@@ -115,6 +115,17 @@ All modules have only the `debug` and `release` variants. APKs are named
 the variant given by the Gradle property `sonar.androidVariant` in every module (default `release` in
 `gradle.properties`; override with `-Psonar.androidVariant=<variant>`).
 
+Coverage counts only code that unit tests can cover. JaCoCo and SonarQube exclude generated code
+(Hilt, Room, Compose) and everything in `ui/compose` packages (`**/ui/compose/**`), because composables
+are only covered by instrumented tests. Put every file that declares a `@Composable` into the module's
+`ui/compose` package (sub-packages allowed, e.g. `ui/compose/settings`) and keep logic out of it
+(e.g. in the ViewModel). Annotate data classes and data objects
+without logic (no `init` block, computed property, or function) and Hilt modules with
+`@ExcludeFromJacocoGeneratedReport` from `:core:common`. Other code that unit tests cannot reasonably
+cover (e.g. navigation entry registration, Android intent launching) may use it too, with a
+`// <reason>` comment next to it. Navigation files annotate the whole file
+(`@file:ExcludeFromJacocoGeneratedReport`), because their entry lambdas compile into the file class.
+
 App versioning is read from `version.properties` (`major`/`minor`/`patch`). The version name is `major.minor.patch` on `main`/`master`, `major.minor.patch-<shortHash>` on other branches in CI and `major.minor.patch-dev` for local builds; commit hash and branch come from `-P` properties or GitHub Actions environment variables. Release signing requires `keystore.properties` in the project root.
 
 ## Key Conventions

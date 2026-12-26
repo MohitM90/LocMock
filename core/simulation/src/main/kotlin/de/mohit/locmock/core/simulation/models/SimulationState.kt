@@ -1,5 +1,6 @@
 package de.mohit.locmock.core.simulation.models
 
+import de.mohit.locmock.core.common.annotations.ExcludeFromJacocoGeneratedReport
 import de.mohit.locmock.core.common.geo.GeoPoint
 import de.mohit.locmock.data.simulations.models.RepeatMode
 import de.mohit.locmock.data.simulations.models.SimulationDefinition
@@ -9,6 +10,7 @@ import de.mohit.locmock.data.simulations.models.SpeedMultiplier
 sealed interface SimulationState {
 
     /** No simulation is active. */
+    @ExcludeFromJacocoGeneratedReport
     data object Idle : SimulationState
 
     /**
@@ -16,6 +18,7 @@ sealed interface SimulationState {
      *
      * @property definition The simulation being started.
      */
+    @ExcludeFromJacocoGeneratedReport
     data class Preparing(val definition: SimulationDefinition) : SimulationState
 
     /**
@@ -54,5 +57,6 @@ sealed interface SimulationState {
      * @property definition The simulation that failed.
      * @property failure The reason.
      */
+    @ExcludeFromJacocoGeneratedReport
     data class Failed(val definition: SimulationDefinition, val failure: SimulationFailure) : SimulationState
 }

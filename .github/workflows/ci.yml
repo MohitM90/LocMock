@@ -19,10 +19,6 @@ on:
         description: Run Android Lint (ignored on main)
         type: boolean
         default: true
-      run-sonarqube:
-        description: Run SonarQube scan (ignored on main)
-        type: boolean
-        default: true
       run-dependency-check:
         description: Run OWASP dependency check (ignored on main)
         type: boolean
@@ -112,15 +108,16 @@ jobs:
     name: Unit tests, lint & SonarQube
     if: >-
       github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
-      || inputs.run-unit-tests || inputs.run-lint || inputs.run-sonarqube
+      || inputs.run-unit-tests || inputs.run-lint
     runs-on: ubuntu-latest
     env:
       RUN_UNIT_TESTS: ${{ github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' || inputs.run-unit-tests }}
       RUN_LINT: ${{ github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' || inputs.run-lint }}
-      # Secrets are not available for pull requests from forks.
+      # The SonarQube Cloud plan analyzes only pull requests and the main branch, so pushes and manual
+      # runs on other branches skip the scan. Secrets are not available for pull requests from forks.
       RUN_SONARQUBE: >-
-        ${{ (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' || inputs.run-sonarqube)
-        && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+        || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -165,6 +162,7 @@ jobs:
 
       # Skipped if unit tests or lint failed. Reports of the previous steps are up to date and
       # not created again; deselected ones are created here, because the scan depends on them.
+      # Fails if the SonarQube quality gate fails (sonar.qualitygate.wait, set by the convention plugin).
       - name: Run SonarQube analysis
         if: success() && env.RUN_SONARQUBE == 'true'
         env:
