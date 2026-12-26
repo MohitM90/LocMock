@@ -1,3 +1,5 @@
+@file:ExcludeFromJacocoGeneratedReport // only registers composable entries; covered by instrumented tests.
+
 package de.mohit.locmock.feature.simulations.navigation
 
 import androidx.navigation3.runtime.EntryProviderScope

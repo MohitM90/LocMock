@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.navigation3.runtime.NavKey
 import de.mohit.locmock.app.shell.R
+import de.mohit.locmock.core.common.annotations.ExcludeFromJacocoGeneratedReport
 import de.mohit.locmock.feature.settings.navigation.SettingsKey
 import de.mohit.locmock.feature.simulations.navigation.SimulationListKey
 import de.mohit.locmock.feature.settings.R as SettingsR
@@ -17,6 +18,7 @@ import de.mohit.locmock.feature.simulations.R as SimulationsR
  * @property selectedIcon The icon shown while the destination is selected.
  * @property label The destination's label.
  */
+@ExcludeFromJacocoGeneratedReport // Constant table of keys and resources without logic.
 internal enum class TopLevelDestination(
     val key: NavKey,
     @param:DrawableRes val icon: Int,

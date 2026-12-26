@@ -1,3 +1,6 @@
+// Excluded from coverage: only registers composable entries; covered by instrumented tests.
+@file:ExcludeFromJacocoGeneratedReport
+
 package de.mohit.locmock.feature.editor.navigation
 
 import androidx.lifecycle.compose.dropUnlessResumed

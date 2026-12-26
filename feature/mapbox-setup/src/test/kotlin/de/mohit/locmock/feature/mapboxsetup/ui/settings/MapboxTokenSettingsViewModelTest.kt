@@ -58,6 +58,18 @@ class MapboxTokenSettingsViewModelTest {
     }
 
     @Test
+    fun `uiState shows only the start of a short token`() = runTest(dispatcher) {
+        // Prepare
+        backgroundScope.launch { sut.uiState.collect {} }
+
+        // Act
+        storedToken.value = "pk.short"
+
+        // Assert
+        assertEquals("pk.••••", sut.uiState.value.maskedToken)
+    }
+
+    @Test
     fun `uiState shows no token after the token was removed elsewhere`() = runTest(dispatcher) {
         // Prepare
         backgroundScope.launch { sut.uiState.collect {} }
@@ -199,5 +211,55 @@ class MapboxTokenSettingsViewModelTest {
         assertEquals(MapboxTokenSettingsDialog.REMOVE, state.dialog)
         assertEquals(TokenEntryError.STORAGE, state.removeError)
         assertFalse(state.isRemoving)
+    }
+
+    @Test
+    fun `onSubmitReplacement does not check a blank token`() = runTest(dispatcher) {
+        // Prepare
+        backgroundScope.launch { sut.uiState.collect {} }
+        sut.onReplaceClick()
+        sut.onInputChange("   ")
+
+        // Act
+        sut.onSubmitReplacement()
+
+        // Assert
+        coVerify(exactly = 0) { tokenRepositoryMock.setToken(any()) }
+        assertFalse(sut.uiState.value.replacement.isValidating)
+    }
+
+    @Test
+    fun `onConfirmRemove ignores further confirmations while the token is being removed`() = runTest(dispatcher) {
+        // Prepare
+        backgroundScope.launch { sut.uiState.collect {} }
+        val result = CompletableDeferred<Result<Unit>>()
+        coEvery { tokenRepositoryMock.removeToken() } coAnswers { result.await() }
+        sut.onRemoveClick()
+        sut.onConfirmRemove()
+
+        // Act
+        sut.onConfirmRemove()
+
+        // Assert
+        coVerify(exactly = 1) { tokenRepositoryMock.removeToken() }
+        result.complete(Result.success(Unit))
+    }
+
+    @Test
+    fun `onDismissDialog keeps the dialog open while the token is being removed`() = runTest(dispatcher) {
+        // Prepare
+        backgroundScope.launch { sut.uiState.collect {} }
+        val result = CompletableDeferred<Result<Unit>>()
+        coEvery { tokenRepositoryMock.removeToken() } coAnswers { result.await() }
+        sut.onRemoveClick()
+        sut.onConfirmRemove()
+
+        // Act
+        sut.onDismissDialog()
+
+        // Assert
+        assertEquals(MapboxTokenSettingsDialog.REMOVE, sut.uiState.value.dialog)
+        result.complete(Result.success(Unit))
+        assertEquals(MapboxTokenSettingsDialog.NONE, sut.uiState.value.dialog)
     }
 }

@@ -6,12 +6,14 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import de.mohit.locmock.core.common.annotations.ExcludeFromJacocoGeneratedReport
 import de.mohit.locmock.core.common.logging.Logger
 
 /**
  * Opens the system settings screens that the onboarding sends the user to. A screen that is not
  * available on the device falls back to the main settings screen.
  */
+@ExcludeFromJacocoGeneratedReport // Only launches intents; covered by instrumented tests.
 internal object SystemSettings {
 
     private const val EXTRA_FRAGMENT_ARG_KEY = ":settings:fragment_args_key"

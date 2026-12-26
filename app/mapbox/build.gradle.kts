@@ -44,4 +44,11 @@ dependencies {
 
     // Navigation 3
     implementation(libs.androidx.navigation3.runtime)
+
+    // Unit Tests
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockk)
+    testRuntimeOnly(libs.junit.platform)
 }
