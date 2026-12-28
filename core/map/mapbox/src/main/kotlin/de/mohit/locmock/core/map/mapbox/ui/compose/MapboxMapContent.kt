@@ -1,5 +1,6 @@
 package de.mohit.locmock.core.map.mapbox.ui.compose
 
+import android.animation.ValueAnimator
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -25,18 +26,34 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
 import com.google.gson.JsonPrimitive
+import com.mapbox.android.gestures.MoveGestureDetector
+import com.mapbox.android.gestures.RotateGestureDetector
+import com.mapbox.android.gestures.ShoveGestureDetector
+import com.mapbox.android.gestures.StandardScaleGestureDetector
 import com.mapbox.geojson.MultiPoint
 import com.mapbox.geojson.Point
 import com.mapbox.maps.CameraState
 import com.mapbox.maps.EdgeInsets
+import com.mapbox.maps.extension.compose.MapEffect
 import com.mapbox.maps.extension.compose.MapboxMap
+import com.mapbox.maps.extension.compose.MapboxMapComposable
 import com.mapbox.maps.extension.compose.animation.viewport.MapViewportState
 import com.mapbox.maps.extension.compose.animation.viewport.rememberMapViewportState
 import com.mapbox.maps.extension.compose.annotation.generated.CircleAnnotation
 import com.mapbox.maps.extension.compose.annotation.generated.PointAnnotationGroup
 import com.mapbox.maps.extension.compose.annotation.generated.PolylineAnnotation
+import com.mapbox.maps.extension.compose.style.standard.MapboxStandardStyle
+import com.mapbox.maps.plugin.animation.CameraAnimationsLifecycleListener
+import com.mapbox.maps.plugin.animation.CameraAnimatorType
+import com.mapbox.maps.plugin.animation.MapAnimationOwnerRegistry
+import com.mapbox.maps.plugin.animation.camera
 import com.mapbox.maps.plugin.annotation.generated.PointAnnotationOptions
 import com.mapbox.maps.plugin.gestures.OnMapLongClickListener
+import com.mapbox.maps.plugin.gestures.OnMoveListener
+import com.mapbox.maps.plugin.gestures.OnRotateListener
+import com.mapbox.maps.plugin.gestures.OnScaleListener
+import com.mapbox.maps.plugin.gestures.OnShoveListener
+import com.mapbox.maps.plugin.gestures.gestures
 import com.mapbox.maps.plugin.viewport.ViewportStatus
 import com.mapbox.maps.plugin.viewport.data.DefaultViewportTransitionOptions
 import com.mapbox.maps.plugin.viewport.data.OverviewViewportStateOptions
@@ -48,6 +65,7 @@ import de.mohit.locmock.core.map.api.models.MapMarker
 import de.mohit.locmock.core.map.api.models.MarkerType
 import de.mohit.locmock.core.map.api.models.SimulatedPosition
 import de.mohit.locmock.core.map.api.ui.MapContent
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -69,6 +87,7 @@ class MapboxMapContent @Inject constructor() : MapContent {
         state: MapContentState,
         onLongPress: (GeoPoint) -> Unit,
         onMarkerClick: (MapMarker) -> Unit,
+        onCameraMove: () -> Unit,
         contentPadding: PaddingValues,
         modifier: Modifier,
     ) {
@@ -91,7 +110,9 @@ class MapboxMapContent @Inject constructor() : MapContent {
             attribution = { Attribution(contentPadding = contentPadding) },
             mapViewportState = viewportState,
             onMapLongClickListener = longClickListener,
+            style = { MapboxStandardStyle() }
         ) {
+            CameraGestureEffect(onCameraMove)
             state.route?.let { route ->
                 PolylineAnnotation(points = route.points.map { it.toPoint() }) {
                     lineColor = ROUTE_COLOR
@@ -113,6 +134,7 @@ class MapboxMapContent @Inject constructor() : MapContent {
      * The markers always show, even where they overlap each other or map labels.
      */
     @Composable
+    @MapboxMapComposable
     private fun Markers(markers: List<MapMarker>, onMarkerClick: (MapMarker) -> Unit) {
         val currentMarkers by rememberUpdatedState(markers)
         val currentOnMarkerClick by rememberUpdatedState(onMarkerClick)
@@ -169,14 +191,81 @@ class MapboxMapContent @Inject constructor() : MapContent {
     }
 
     /**
+     * Reports the start of every camera gesture to [onCameraMove]: panning, pinching, rotating, and
+     * tilting the map, as well as the animated gestures such as a double tap or a fling.
+     */
+    @Composable
+    @MapboxMapComposable
+    private fun CameraGestureEffect(onCameraMove: () -> Unit) {
+        val currentOnCameraMove by rememberUpdatedState(onCameraMove)
+        MapEffect(Unit) { mapView ->
+            val gestures = mapView.gestures
+            val camera = mapView.camera
+            val moveListener = object : OnMoveListener {
+                override fun onMoveBegin(detector: MoveGestureDetector) = currentOnCameraMove()
+                override fun onMove(detector: MoveGestureDetector): Boolean = false
+                override fun onMoveEnd(detector: MoveGestureDetector) = Unit
+            }
+            val scaleListener = object : OnScaleListener {
+                override fun onScaleBegin(detector: StandardScaleGestureDetector) = currentOnCameraMove()
+                override fun onScale(detector: StandardScaleGestureDetector) = Unit
+                override fun onScaleEnd(detector: StandardScaleGestureDetector) = Unit
+            }
+            val rotateListener = object : OnRotateListener {
+                override fun onRotateBegin(detector: RotateGestureDetector) = currentOnCameraMove()
+                override fun onRotate(detector: RotateGestureDetector) = Unit
+                override fun onRotateEnd(detector: RotateGestureDetector) = Unit
+            }
+            val shoveListener = object : OnShoveListener {
+                override fun onShoveBegin(detector: ShoveGestureDetector) = currentOnCameraMove()
+                override fun onShove(detector: ShoveGestureDetector) = Unit
+                override fun onShoveEnd(detector: ShoveGestureDetector) = Unit
+            }
+            val animationListener = object : CameraAnimationsLifecycleListener {
+                override fun onAnimatorStarting(type: CameraAnimatorType, animator: ValueAnimator, owner: String?) {
+                    if (owner == MapAnimationOwnerRegistry.GESTURES) currentOnCameraMove()
+                }
+
+                override fun onAnimatorInterrupting(
+                    type: CameraAnimatorType,
+                    runningAnimator: ValueAnimator,
+                    runningAnimatorOwner: String?,
+                    newAnimator: ValueAnimator,
+                    newAnimatorOwner: String?,
+                ) = Unit
+
+                override fun onAnimatorEnding(type: CameraAnimatorType, animator: ValueAnimator, owner: String?) = Unit
+
+                override fun onAnimatorCancelling(type: CameraAnimatorType, animator: ValueAnimator, owner: String?) = Unit
+            }
+            gestures.addOnMoveListener(moveListener)
+            gestures.addOnScaleListener(scaleListener)
+            gestures.addOnRotateListener(rotateListener)
+            gestures.addOnShoveListener(shoveListener)
+            camera.addCameraAnimationsLifecycleListener(animationListener)
+            try {
+                awaitCancellation()
+            } finally {
+                gestures.removeOnMoveListener(moveListener)
+                gestures.removeOnScaleListener(scaleListener)
+                gestures.removeOnRotateListener(rotateListener)
+                gestures.removeOnShoveListener(shoveListener)
+                camera.removeCameraAnimationsLifecycleListener(animationListener)
+            }
+        }
+    }
+
+    /**
      * Applies the [MapContentState.cameraUpdate] once per new id. The applied id survives
      * configuration changes, so rotating the device does not move the camera back.
      *
      * The target is shown through the SDK's overview viewport state, which keeps it within the area
      * the overlays leave visible. Every target moves the camera within [CAMERA_TRANSITION_MILLIS],
-     * so a far jump such as the route overview is as quick as centering on a nearby location. The overlays can change their size after the update, e.g. when
-     * the editor panel is measured or shows more content, so the target is fitted again whenever
-     * the [contentPadding] changes, until the user moves the map.
+     * so a far jump such as the route overview is as quick as centering on a nearby location. The
+     * overlays can change their size after the update, e.g. when the editor panel is measured,
+     * shows more content, or the device is rotated, so the target is fitted again whenever the
+     * [contentPadding] changes, until the user moves the map. Whether the fitting is still active
+     * survives configuration changes too, so it resumes after a rotation.
      */
     @Composable
     private fun CameraUpdateEffect(
@@ -186,12 +275,15 @@ class MapboxMapContent @Inject constructor() : MapContent {
     ) {
         val cameraUpdate = state.cameraUpdate
         var appliedId by rememberSaveable { mutableStateOf<Long?>(null) }
+        var fittingId by rememberSaveable { mutableStateOf<Long?>(null) }
         val density = LocalDensity.current
         val layoutDirection = LocalLayoutDirection.current
         val currentPadding by rememberUpdatedState(contentPadding)
         LaunchedEffect(cameraUpdate?.id) {
-            if (cameraUpdate == null || cameraUpdate.id == appliedId) return@LaunchedEffect
+            if (cameraUpdate == null) return@LaunchedEffect
+            if (cameraUpdate.id == appliedId && cameraUpdate.id != fittingId) return@LaunchedEffect
             appliedId = cameraUpdate.id
+            fittingId = cameraUpdate.id
             val currentCamera = viewportState.cameraState
             val fitting = launch {
                 snapshotFlow { currentPadding }.collect { padding ->
@@ -207,6 +299,7 @@ class MapboxMapContent @Inject constructor() : MapContent {
                 .first { (status, reason) ->
                     status == ViewportStatus.Idle && reason == ViewportStatusChangeReason.USER_INTERACTION
                 }
+            fittingId = null
             fitting.cancel()
         }
     }

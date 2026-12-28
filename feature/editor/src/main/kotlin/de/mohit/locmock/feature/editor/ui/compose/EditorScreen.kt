@@ -120,6 +120,7 @@ fun EditorRoot(
             onBack = viewModel::onBackClick,
             onMapLongPress = viewModel::onMapLongPress,
             onMarkerClick = viewModel::onMarkerClick,
+            onCameraMove = viewModel::onCameraMove,
             onMyLocation = viewModel::onMyLocationClick,
             onRouteOverview = viewModel::onRouteOverviewClick,
             onUseCurrentLocation = viewModel::onUseCurrentLocationClick,
@@ -155,6 +156,7 @@ fun EditorRoot(
  * @property onBack Called when the user wants to leave the editor.
  * @property onMapLongPress Called with the location the user long-pressed.
  * @property onMarkerClick Called with the marker the user tapped to remove its point.
+ * @property onCameraMove Called when the user starts to move the map with a gesture.
  * @property onMyLocation Called when the user wants to see the device's current location.
  * @property onRouteOverview Called when the user wants to see the whole route.
  * @property onUseCurrentLocation Called when the user uses the current location as the start.
@@ -184,6 +186,7 @@ class EditorActions(
     val onBack: () -> Unit = {},
     val onMapLongPress: (GeoPoint) -> Unit = {},
     val onMarkerClick: (MapMarker) -> Unit = {},
+    val onCameraMove: () -> Unit = {},
     val onMyLocation: () -> Unit = {},
     val onRouteOverview: () -> Unit = {},
     val onUseCurrentLocation: () -> Unit = {},
@@ -278,6 +281,7 @@ fun EditorScreen(state: EditorUiState, mapContent: MapContent, actions: EditorAc
                         state = state.mapState,
                         onLongPress = actions.onMapLongPress,
                         onMarkerClick = actions.onMarkerClick,
+                        onCameraMove = actions.onCameraMove,
                         contentPadding = PaddingValues(top = innerPadding.calculateTopPadding(), bottom = panelHeight),
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -719,6 +723,7 @@ private object PreviewMapContent : MapContent {
         state: MapContentState,
         onLongPress: (GeoPoint) -> Unit,
         onMarkerClick: (MapMarker) -> Unit,
+        onCameraMove: () -> Unit,
         contentPadding: PaddingValues,
         modifier: Modifier,
     ) {

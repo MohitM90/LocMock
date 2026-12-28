@@ -25,6 +25,9 @@ fun interface MapContent {
      * @param state The markers, route, simulated position, and camera instruction to render.
      * @param onLongPress Called with the pressed coordinate when the user long-presses the map.
      * @param onMarkerClick Called with the marker the user tapped.
+     * @param onCameraMove Called when the user starts to move the camera with a gesture, e.g.
+     * panning, zooming, rotating, or tilting the map. Camera moves by [CameraUpdate]s are not
+     * reported.
      * @param contentPadding The insets of the controls that overlay the map. The logo,
      * attribution, and other ornaments are placed inside them so they are never covered, and
      * [CameraUpdate]s keep the fitted points clear of them and center points in the area they
@@ -36,6 +39,7 @@ fun interface MapContent {
         state: MapContentState,
         onLongPress: (GeoPoint) -> Unit,
         onMarkerClick: (MapMarker) -> Unit,
+        onCameraMove: () -> Unit,
         contentPadding: PaddingValues,
         modifier: Modifier,
     )

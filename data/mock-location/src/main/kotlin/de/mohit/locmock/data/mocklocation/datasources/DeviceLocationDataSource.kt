@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.os.Looper
 import android.os.SystemClock
 import kotlinx.coroutines.suspendCancellableCoroutine
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import kotlin.coroutines.resume
 import kotlin.time.Duration
@@ -58,13 +59,19 @@ internal class DeviceLocationDataSource @Inject constructor(
      * Requests location updates from [providers] and returns the first location that arrives. The
      * updates are removed once a location arrived or the caller is canceled.
      *
+     * The updates are requested on the caller's thread, while locations arrive on the main looper.
+     * A location or cancellation may therefore finish the request before every provider is
+     * registered; providers registered after that are removed again right away.
+     *
      * @param providers The providers to request updates from; the first one to report wins.
      * @return The first reported location.
      * @throws SecurityException If the location permission is missing.
      */
     suspend fun awaitLocation(providers: List<String>): Location = suspendCancellableCoroutine { continuation ->
+        val isFinished = AtomicBoolean(false)
         val listener = object : LocationListener {
             override fun onLocationChanged(location: Location) {
+                isFinished.set(true)
                 locationManager.removeUpdates(this)
                 if (continuation.isActive) continuation.resume(location)
             }
@@ -77,10 +84,19 @@ internal class DeviceLocationDataSource @Inject constructor(
 
             override fun onProviderDisabled(provider: String) = Unit
         }
-        continuation.invokeOnCancellation { locationManager.removeUpdates(listener) }
+        continuation.invokeOnCancellation {
+            isFinished.set(true)
+            locationManager.removeUpdates(listener)
+        }
         try {
-            providers.forEach { provider ->
+            for (provider in providers) {
                 locationManager.requestLocationUpdates(provider, 0L, 0f, listener, Looper.getMainLooper())
+                // The flag is set before the listener is removed, so this sees every finish that
+                // could have removed the listener before this registration.
+                if (isFinished.get()) {
+                    locationManager.removeUpdates(listener)
+                    break
+                }
             }
         } catch (e: RuntimeException) {
             locationManager.removeUpdates(listener)

@@ -20,11 +20,13 @@ import de.mohit.locmock.core.map.api.models.MapMarker
 import de.mohit.locmock.core.map.api.ui.MapContent
 import de.mohit.locmock.core.simulation.models.SimulationState
 import de.mohit.locmock.core.simulation.services.SimulationService
+import de.mohit.locmock.data.mocklocation.models.DeviceLocationError
 import de.mohit.locmock.data.mocklocation.repositories.DeviceLocationRepository
 import de.mohit.locmock.data.routing.api.repositories.RoutingRepository
 import de.mohit.locmock.data.simulations.repositories.SimulationRepository
 import de.mohit.locmock.feature.editor.R
 import de.mohit.locmock.feature.editor.ui.EditorViewModel
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
@@ -57,6 +59,7 @@ class EditorRootTest {
     fun setup() {
         every { simulationServiceMock.state } returns sessionState
         every { routingRepositoryMock.maxPoints } returns 25
+        coEvery { deviceLocationRepositoryMock.currentLocation() } returns Result.failure(DeviceLocationError.Unavailable())
         viewModel = EditorViewModel(
             null,
             simulationRepositoryMock,
@@ -119,6 +122,7 @@ class EditorRootTest {
             state: MapContentState,
             onLongPress: (GeoPoint) -> Unit,
             onMarkerClick: (MapMarker) -> Unit,
+            onCameraMove: () -> Unit,
             contentPadding: PaddingValues,
             modifier: Modifier,
         ) {

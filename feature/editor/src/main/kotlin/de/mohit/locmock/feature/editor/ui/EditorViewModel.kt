@@ -106,14 +106,15 @@ class EditorViewModel @AssistedInject constructor(
 
     /**
      * Centers the map of a new simulation on the device's current location. The camera stays where
-     * it is if the location is not available, or if the user already moved it or placed a point.
+     * it is if the location is not available, or if the user already moved the map, moved the
+     * camera otherwise, or placed a point while the location was determined.
      */
     private fun centerOnInitialLocation() {
         scope.launch {
             deviceLocationRepository.currentLocation()
                 .onSuccess { point ->
                     localState.update {
-                        if (it.cameraUpdate != null || it.draft.route.source != null) {
+                        if (it.hasUserMovedCamera || it.cameraUpdate != null || it.draft.route.source != null) {
                             it
                         } else {
                             it.copy(cameraUpdate = nextCameraUpdate(CameraTarget.Center(point, CURRENT_LOCATION_ZOOM)))
@@ -122,6 +123,11 @@ class EditorViewModel @AssistedInject constructor(
                 }
                 .onFailure { error -> Logger.i(error) { "The map of the new simulation is not centered on the current location" } }
         }
+    }
+
+    /** Remembers that the user moved the map, so the pending initial centering leaves it alone. */
+    fun onCameraMove() {
+        if (!localState.value.hasUserMovedCamera) localState.update { it.copy(hasUserMovedCamera = true) }
     }
 
     /** Reads the saved simulation again after reading it failed. */
@@ -508,7 +514,8 @@ class EditorViewModel @AssistedInject constructor(
      * simulation without one. If the saved simulation was deleted in the meantime, the save dialog
      * offers to save it as a new simulation; any other failure is stated in a message.
      *
-     * @param closeAfterSave `true` if the editor closes once the simulation is saved.
+     * @param closeAfterSave `true` if the editor closes once the simulation is saved. It stays open
+     * if the user edited the simulation while it was saved, so those edits are not lost.
      */
     private fun save(closeAfterSave: Boolean) {
         val state = localState.value
@@ -529,7 +536,8 @@ class EditorViewModel @AssistedInject constructor(
                             isSaving = false,
                             saved = Saved(id = result.id ?: saved.id, name = result.name ?: saved.name, draft = draft),
                             message = EditorMessage.SAVED,
-                            isClosed = closeAfterSave,
+                            // Edits made while saving are not saved, so the editor stays open for them.
+                            isClosed = closeAfterSave && it.draft == draft,
                         )
                     }
                 }
@@ -741,6 +749,7 @@ class EditorViewModel @AssistedInject constructor(
      * @property route The state of the route of the draft.
      * @property routePoints The geometry of the computed route, or `null`.
      * @property cameraUpdate The latest camera move, or `null`.
+     * @property hasUserMovedCamera `true` once the user moved the map with a gesture.
      * @property isFittingLoadedRoute `true` while the route of the loaded simulation is computed for
      * the first time, so the map can show its whole line once it is known.
      * @property startedDefinition The simulation last started from this editor, or `null`.
@@ -758,6 +767,7 @@ class EditorViewModel @AssistedInject constructor(
         val route: EditorRouteState = EditorRouteState.None,
         val routePoints: List<GeoPoint>? = null,
         val cameraUpdate: CameraUpdate? = null,
+        val hasUserMovedCamera: Boolean = false,
         val isFittingLoadedRoute: Boolean = false,
         val startedDefinition: SimulationDefinition? = null,
         val isSaving: Boolean = false,

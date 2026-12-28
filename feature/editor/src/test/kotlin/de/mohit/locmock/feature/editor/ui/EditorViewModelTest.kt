@@ -29,6 +29,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -423,6 +424,22 @@ class EditorViewModelTest {
         assertEquals(CameraTarget.Center(D, CURRENT_LOCATION_ZOOM), state.mapState.cameraUpdate?.target)
         assertNull(state.currentLocation)
         assertTrue(state.mapState.markers.isEmpty())
+    }
+
+    @Test
+    fun `a new simulation keeps the map where the user moved it while the location was determined`() = runTest(dispatcher) {
+        // Prepare
+        val location = CompletableDeferred<Result<GeoPoint>>()
+        coEvery { deviceLocationRepositoryMock.currentLocation() } coAnswers { location.await() }
+        sut = createViewModel(simulationId = null)
+        collectState()
+
+        // Act
+        sut.onCameraMove()
+        location.complete(Result.success(D))
+
+        // Assert
+        assertNull(sut.uiState.value.mapState.cameraUpdate)
     }
 
     @Test
@@ -885,6 +902,28 @@ class EditorViewModelTest {
         assertNull(sut.uiState.value.dialog)
         assertTrue(sut.uiState.value.isClosed)
         coVerify { simulationRepositoryMock.save(SAVED.copy(waypoints = listOf(B, C), target = D)) }
+    }
+
+    @Test
+    fun `saving from the leave dialog keeps the editor open for edits made while saving`() = runTest(dispatcher) {
+        // Prepare
+        val saveResult = CompletableDeferred<Result<SimulationDefinition>>()
+        coEvery { simulationRepositoryMock.save(any()) } coAnswers { saveResult.await() }
+        sut = createViewModel(SAVED_ID)
+        collectState()
+        sut.onMapLongPress(D)
+        sut.onBackClick()
+        sut.onLeaveSaveClick()
+
+        // Act
+        sut.onMarkerClick(MapMarker(RouteDraft.waypointId(0), B, MarkerType.WAYPOINT))
+        saveResult.complete(Result.success(SAVED.copy(waypoints = listOf(B, C), target = D)))
+
+        // Assert
+        val state = sut.uiState.value
+        assertFalse(state.isClosed)
+        assertTrue(state.hasUnsavedChanges)
+        assertTrue(state.mapState.markers.none { it.position == B })
     }
 
     @Test

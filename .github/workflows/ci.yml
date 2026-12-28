@@ -1,8 +1,9 @@
 name: CI
 
 on:
+  # Pushes to other branches are covered by their pull request, so they don't trigger a second run.
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -113,8 +114,8 @@ jobs:
     env:
       RUN_UNIT_TESTS: ${{ github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' || inputs.run-unit-tests }}
       RUN_LINT: ${{ github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' || inputs.run-lint }}
-      # The SonarQube Cloud plan analyzes only pull requests and the main branch, so pushes and manual
-      # runs on other branches skip the scan. Secrets are not available for pull requests from forks.
+      # The SonarQube Cloud plan analyzes only pull requests and the main branch, so manual runs on
+      # other branches skip the scan. Secrets are not available for pull requests from forks.
       RUN_SONARQUBE: >-
         ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
         || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') }}

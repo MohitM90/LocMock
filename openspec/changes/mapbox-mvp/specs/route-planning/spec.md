@@ -59,11 +59,15 @@ The editor SHALL let the user remove any point by selecting its marker. Removing
 - **THEN** the first waypoint, or the target if there are no waypoints, becomes the source
 
 ### Requirement: Current device location
-The editor SHALL offer a control that centers the map on the device's current location and lets the user use it as the source. When a new simulation is opened, the map SHALL center on the device's current location if it is available.
+The editor SHALL offer a control that centers the map on the device's current location and lets the user use it as the source. When a new simulation is opened, the map SHALL center on the device's current location if it is available, unless the user has moved the map or placed a point before it was determined.
 
 #### Scenario: Opening a new simulation
 - **WHEN** the user opens the editor for a new simulation and the device's current location is available
 - **THEN** the map is centered on the current location
+
+#### Scenario: Moving the map while the current location is determined
+- **WHEN** the user moves the map of a new simulation before its current location is determined
+- **THEN** the map stays where the user moved it
 
 #### Scenario: Using the current location as the source
 - **WHEN** the user chooses to use the current location as the source
