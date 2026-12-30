@@ -37,7 +37,7 @@ Multi-module Gradle project (`settings.gradle.kts`):
 | `:data:simulations` | Android library | Saved simulations (Room) |
 | `:data:settings` | Android library | App settings (DataStore) |
 | `:data:setup` | Android library | Device setup checks and provider setup requirements |
-| `:data:mock-location` | Android library | Mock location injection through `LocationManager` test providers |
+| `:data:mock-location` | Android library | Mock location injection through `LocationManager` test providers and reading the device's current location |
 | `:data:routing:api` | Kotlin/JVM library | Routing contract and models |
 | `:data:routing:mapbox` | Android library (mapbox) | Routing through the Mapbox Directions API |
 | `:data:mapbox-token` | Android library (mapbox) | Mapbox token storage and validation |

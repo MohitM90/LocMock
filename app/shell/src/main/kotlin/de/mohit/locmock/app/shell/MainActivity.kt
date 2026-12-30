@@ -21,6 +21,7 @@ import de.mohit.locmock.app.shell.ui.compose.StartupProgressScreen
 import de.mohit.locmock.app.shell.ui.compose.navigation.LocMockNavigation
 import de.mohit.locmock.core.common.annotations.ExcludeFromJacocoGeneratedReport
 import de.mohit.locmock.core.common.logging.Logger
+import de.mohit.locmock.core.map.api.ui.MapContent
 import de.mohit.locmock.core.ui.compose.theme.LocMockTheme
 import de.mohit.locmock.feature.settings.providers.ProviderSettingsSection
 import javax.inject.Inject
@@ -36,6 +37,10 @@ class MainActivity : ComponentActivity() {
     /** The provider's onboarding, whose destinations are registered in the navigation. */
     @Inject
     lateinit var providerOnboarding: ProviderOnboarding
+
+    /** The provider's map, shown by the editor. */
+    @Inject
+    lateinit var mapContent: MapContent
 
     /** The provider's settings section, `null` if the provider app has none. */
     @set:Inject
@@ -67,6 +72,7 @@ class MainActivity : ComponentActivity() {
                         requiredOnboarding = state.requiredOnboarding,
                         providerOnboarding = providerOnboarding,
                         providerSettingsSection = providerSettingsSection,
+                        mapContent = mapContent,
                         onSetupStepComplete = viewModel::refreshSetup,
                         onExit = ::finish,
                     )

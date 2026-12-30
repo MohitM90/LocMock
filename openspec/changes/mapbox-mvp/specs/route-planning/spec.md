@@ -20,6 +20,10 @@ The map SHALL always show the attribution and logo required by the map provider'
 - **WHEN** any screen displays the map
 - **THEN** the provider's logo and attribution are visible
 
+#### Scenario: Message shown over the map
+- **WHEN** the editor shows a message at the bottom of the map
+- **THEN** the logo and attribution move above the message instead of being covered
+
 ### Requirement: Placing points by long-press
 Each long-press on the map SHALL add a point in sequence: the first sets the source, the second sets the target, and each further long-press makes the pressed location the new target while the previous target becomes the last waypoint.
 
@@ -59,11 +63,39 @@ The editor SHALL let the user remove any point by selecting its marker. Removing
 - **THEN** the first waypoint, or the target if there are no waypoints, becomes the source
 
 ### Requirement: Current device location
-The editor SHALL offer a control that centers the map on the device's current location and lets the user use it as the source.
+The editor SHALL offer a control that centers the map on the device's current location and lets the user use it as the source. When a new simulation is opened, the map SHALL center on the device's current location if it is available, unless the user has moved the map or placed a point before it was determined.
+
+#### Scenario: Opening a new simulation
+- **WHEN** the user opens the editor for a new simulation and the device's current location is available
+- **THEN** the map is centered on the current location
+
+#### Scenario: Moving the map while the current location is determined
+- **WHEN** the user moves the map of a new simulation before its current location is determined
+- **THEN** the map stays where the user moved it
 
 #### Scenario: Using the current location as the source
 - **WHEN** the user chooses to use the current location as the source
 - **THEN** the source is set to the device's current location as reported by the system
+
+### Requirement: Route overview
+When a saved simulation is opened, the map SHALL show its whole route: all placed points and, once computed, the route line, clear of the controls on top of the map. The editor SHALL offer a control that returns the map to this overview at any time once a point is placed.
+
+#### Scenario: Opening a saved simulation with a route
+- **WHEN** the user opens a saved simulation
+- **THEN** the map shows the whole route, not the current location
+- **AND** the markers and the route line stay clear of the controls on top of the map
+
+#### Scenario: Returning to the route overview
+- **WHEN** the user has moved the map and chooses to show the whole route
+- **THEN** the map shows all placed points and the computed route line again
+
+#### Scenario: Route computed after the user moved the map
+- **WHEN** the user moves the map of an opened saved simulation, or centers it on the current location, before its route is computed
+- **THEN** the computed route does not move the map
+
+#### Scenario: Landscape
+- **WHEN** the editor is shown in landscape
+- **THEN** the editor's panel sits beside the map instead of covering it, and the route overview fits the visible part of the map
 
 ### Requirement: Travel mode selection
 The editor SHALL let the user choose between driving and walking, and routes SHALL be computed for the selected mode.
@@ -113,14 +145,22 @@ The editor SHALL let the user set the simulation's speed multiplier and repeat m
 - **THEN** the travel mode, speed multiplier, and repeat mode controls are hidden
 
 ### Requirement: Saving and unsaved changes
-The editor SHALL let the user save the simulation under a name, and SHALL ask whether to save or discard unsaved changes when the user leaves the editor.
+The editor SHALL let the user save the simulation under a name, and SHALL ask whether to save or discard unsaved changes when the user leaves the editor. The editor SHALL ask for the name only when the simulation has none yet; renaming happens in the simulation list.
+
+#### Scenario: Saving a simulation that already has a name
+- **WHEN** the user saves a simulation that already has a name, from the editor or from the leave prompt
+- **THEN** it is saved under that name without asking for a name
 
 #### Scenario: Leaving with unsaved changes
 - **WHEN** the user leaves the editor with unsaved changes
 - **THEN** the system asks whether to save or discard them
 
 ### Requirement: Start and control from the editor
-The editor SHALL let the user start a simulation from its current state, saved or not, as soon as a source is set, and SHALL show the simulated position and the simulation controls while it is running.
+The editor SHALL let the user start a simulation from its current state, saved or not, as soon as a source is set, and SHALL show the simulated position and the simulation controls while it is running. While the editor's simulation is running, its points and travel mode SHALL NOT be changeable.
+
+#### Scenario: Changing the route while running
+- **WHEN** the user long-presses the map or taps a marker while the editor's simulation is running
+- **THEN** the route stays unchanged and the editor states that the simulation must be stopped first
 
 #### Scenario: Starting a static location
 - **WHEN** the user starts a simulation with only a source set

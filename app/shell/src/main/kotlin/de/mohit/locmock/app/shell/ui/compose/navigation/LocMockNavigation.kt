@@ -33,10 +33,12 @@ import de.mohit.locmock.app.shell.navigation.TopLevelDestination
 import de.mohit.locmock.app.shell.navigation.navigateToTopLevel
 import de.mohit.locmock.app.shell.navigation.showRequiredFlow
 import de.mohit.locmock.app.shell.providers.ProviderOnboarding
+import de.mohit.locmock.core.map.api.ui.MapContent
 import de.mohit.locmock.feature.editor.navigation.EditorKey
 import de.mohit.locmock.feature.editor.navigation.editorEntries
 import de.mohit.locmock.feature.onboarding.navigation.CommonOnboardingKey
 import de.mohit.locmock.feature.onboarding.navigation.onboardingEntries
+import de.mohit.locmock.feature.settings.navigation.SettingsKey
 import de.mohit.locmock.feature.settings.navigation.settingsEntries
 import de.mohit.locmock.feature.settings.providers.ProviderSettingsSection
 import de.mohit.locmock.feature.simulations.navigation.SimulationListKey
@@ -57,6 +59,7 @@ import de.mohit.locmock.feature.simulations.ui.compose.NewSimulationButton
  * is complete.
  * @param providerOnboarding The provider's onboarding.
  * @param providerSettingsSection The provider's settings section, or `null` if it has none.
+ * @param mapContent The provider's map, shown by the editor.
  * @param onSetupStepComplete Called when an onboarding step finished, so the setup is checked again.
  * @param onExit Called when the user navigates back from the last destination.
  * @param modifier The modifier for the navigation.
@@ -66,6 +69,7 @@ internal fun LocMockNavigation(
     requiredOnboarding: NavKey?,
     providerOnboarding: ProviderOnboarding,
     providerSettingsSection: ProviderSettingsSection?,
+    mapContent: MapContent,
     onSetupStepComplete: () -> Unit,
     onExit: () -> Unit,
     modifier: Modifier = Modifier,
@@ -85,7 +89,9 @@ internal fun LocMockNavigation(
     val suiteType = NavigationSuiteScaffoldDefaults.navigationSuiteType(
         currentWindowAdaptiveInfoV2(),
     )
-    val isTopLevel = TopLevelDestination.entries.any { it.key == currentKey }
+    // Settings opened from the editor (e.g. to fix the access token) stay on top of it without the
+    // navigation, whose destinations would replace the editor.
+    val isTopLevel = backStack.all { key -> TopLevelDestination.entries.any { it.key == key } }
     val suiteState = rememberNavigationSuiteScaffoldState(
         initialValue = if (isTopLevel) NavigationSuiteScaffoldValue.Visible else NavigationSuiteScaffoldValue.Hidden,
     )
@@ -105,8 +111,7 @@ internal fun LocMockNavigation(
                     // The navigation stays clickable while it slides out. Taps that arrive after the
                     // screen left the top level (e.g. for a required onboarding) must not replace it.
                     onClick = {
-                        val shownKey = backStack.lastOrNull()
-                        if (TopLevelDestination.entries.any { it.key == shownKey }) {
+                        if (backStack.all { key -> TopLevelDestination.entries.any { it.key == key } }) {
                             backStack.navigateToTopLevel(destination.key)
                         }
                     },
@@ -151,7 +156,11 @@ internal fun LocMockNavigation(
                 onboardingEntries(onCommonSetupComplete = onSetupStepComplete)
                 providerOnboarding.registerEntries(scope = this, onComplete = onSetupStepComplete)
                 simulationsEntries(onOpenSimulation = { simulationId -> backStack.add(EditorKey(simulationId)) })
-                editorEntries(onBack = navigateBack)
+                editorEntries(
+                    mapContent = mapContent,
+                    onBack = navigateBack,
+                    onOpenTokenSettings = { backStack.add(SettingsKey) },
+                )
                 settingsEntries(providerSection = providerSettingsSection)
             },
             transitionSpec = { slideForward() },
