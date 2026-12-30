@@ -125,9 +125,18 @@ class EditorViewModel @AssistedInject constructor(
         }
     }
 
-    /** Remembers that the user moved the map, so the pending initial centering leaves it alone. */
+    /**
+     * Remembers that the user moved the map, so neither the pending initial centering nor the
+     * pending fit of a loaded route moves it.
+     */
     fun onCameraMove() {
-        if (!localState.value.hasUserMovedCamera) localState.update { it.copy(hasUserMovedCamera = true) }
+        localState.update { state ->
+            if (state.hasUserMovedCamera && !state.isFittingLoadedRoute) {
+                state
+            } else {
+                state.copy(hasUserMovedCamera = true, isFittingLoadedRoute = false)
+            }
+        }
     }
 
     /** Reads the saved simulation again after reading it failed. */
@@ -327,6 +336,7 @@ class EditorViewModel @AssistedInject constructor(
                             isLocating = false,
                             currentLocation = offer,
                             cameraUpdate = nextCameraUpdate(CameraTarget.Center(point, CURRENT_LOCATION_ZOOM)),
+                            isFittingLoadedRoute = false,
                         )
                     }
                 }
@@ -751,7 +761,8 @@ class EditorViewModel @AssistedInject constructor(
      * @property cameraUpdate The latest camera move, or `null`.
      * @property hasUserMovedCamera `true` once the user moved the map with a gesture.
      * @property isFittingLoadedRoute `true` while the route of the loaded simulation is computed for
-     * the first time, so the map can show its whole line once it is known.
+     * the first time, so the map can show its whole line once it is known, unless the user moved
+     * the camera in the meantime.
      * @property startedDefinition The simulation last started from this editor, or `null`.
      * @property isSaving `true` while the simulation is saved under its name without the save dialog.
      * @property isLocating `true` while the current location is determined.

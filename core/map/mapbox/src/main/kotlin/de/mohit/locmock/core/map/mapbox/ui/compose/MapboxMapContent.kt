@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
@@ -77,7 +76,7 @@ import javax.inject.Inject
  * Markers differ in shape as well as color (green circle source, amber diamond waypoints, red
  * square target), so they stay distinguishable with color-vision deficiencies. The route is a blue
  * line, and the simulated position is an arrow that points in its bearing, or a dot without one.
- * The Mapbox logo, attribution, compass and scale bar are placed inside the content padding, so
+ * The Mapbox logo, attribution, compass and scale bar are placed inside the ornament padding, so
  * overlaying controls never cover them.
  */
 class MapboxMapContent @Inject constructor() : MapContent {
@@ -89,6 +88,7 @@ class MapboxMapContent @Inject constructor() : MapContent {
         onMarkerClick: (MapMarker) -> Unit,
         onCameraMove: () -> Unit,
         contentPadding: PaddingValues,
+        ornamentPadding: PaddingValues,
         modifier: Modifier,
     ) {
         val viewportState = rememberMapViewportState()
@@ -104,10 +104,10 @@ class MapboxMapContent @Inject constructor() : MapContent {
 
         MapboxMap(
             modifier = modifier,
-            compass = { Compass(contentPadding = contentPadding) },
-            scaleBar = { ScaleBar(contentPadding = contentPadding) },
-            logo = { Logo(contentPadding = contentPadding) },
-            attribution = { Attribution(contentPadding = contentPadding) },
+            compass = { Compass(contentPadding = ornamentPadding) },
+            scaleBar = { ScaleBar(contentPadding = ornamentPadding) },
+            logo = { Logo(contentPadding = ornamentPadding) },
+            attribution = { Attribution(contentPadding = ornamentPadding) },
             mapViewportState = viewportState,
             onMapLongClickListener = longClickListener,
             style = { MapboxStandardStyle() }
@@ -287,9 +287,11 @@ class MapboxMapContent @Inject constructor() : MapContent {
             val currentCamera = viewportState.cameraState
             val fitting = launch {
                 snapshotFlow { currentPadding }.collect { padding ->
-                    val options = cameraUpdate.target.toOverviewOptions(currentCamera) { margin ->
-                        padding.toEdgeInsets(density, layoutDirection, margin)
-                    }
+                    val options = cameraUpdate.target.toOverviewOptions(
+                        currentCamera = currentCamera,
+                        overlays = padding.toEdgeInsets(density, layoutDirection),
+                        fitMargin = with(density) { FIT_MARGIN.toPx().toDouble() },
+                    )
                     viewportState.transitionToOverviewState(options, TRANSITION_OPTIONS)
                 }
             }
@@ -305,49 +307,50 @@ class MapboxMapContent @Inject constructor() : MapContent {
     }
 
     /**
-     * Describes how the overview viewport state shows this target. Several points are fitted with a
-     * margin to the overlays, facing north and without tilt. A single point is centered in the
-     * visible area at a street-level zoom, and a centered point keeps the current bearing and tilt.
+     * Describes how the overview viewport state shows this target. The overlays become the camera
+     * padding, so the target is centered in the visible area rather than on the whole map. Several
+     * points are fitted with a margin to the overlays, facing north and without tilt. A single point
+     * is centered at a street-level zoom, and a centered point keeps the current bearing and tilt.
      *
      * @param currentCamera The camera when the update arrived, or `null` if the map is not ready.
-     * @param visibleArea The insets of the overlays, enlarged by the given margin.
+     * @param overlays The insets of the overlays on top of the map, in pixels.
+     * @param fitMargin The margin between fitted points and the overlays, in pixels.
      */
     private fun CameraTarget.toOverviewOptions(
         currentCamera: CameraState?,
-        visibleArea: (margin: Dp) -> EdgeInsets,
+        overlays: EdgeInsets,
+        fitMargin: Double,
     ): OverviewViewportStateOptions {
         val builder = OverviewViewportStateOptions.Builder()
-            .padding(NO_PADDING)
+            .padding(overlays)
+            .geometryPadding(NO_PADDING)
             .animationDurationMs(CAMERA_TRANSITION_MILLIS)
         return when (this) {
             is CameraTarget.Center -> builder
                 .geometry(point.toPoint())
-                .geometryPadding(visibleArea(0.dp))
                 .maxZoom(zoom ?: currentCamera?.zoom ?: SINGLE_POINT_ZOOM)
                 .bearing(currentCamera?.bearing ?: 0.0)
                 .pitch(currentCamera?.pitch ?: 0.0)
             is CameraTarget.Fit -> if (points.size == 1) {
                 builder
                     .geometry(points.single().toPoint())
-                    .geometryPadding(visibleArea(0.dp))
                     .maxZoom(SINGLE_POINT_ZOOM)
             } else {
                 builder
                     .geometry(MultiPoint.fromLngLats(points.map { it.toPoint() }))
-                    .geometryPadding(visibleArea(FIT_MARGIN))
+                    .geometryPadding(EdgeInsets(fitMargin, fitMargin, fitMargin, fitMargin))
                     .maxZoom(MAX_FIT_ZOOM)
             }.bearing(0.0).pitch(0.0)
         }.build()
     }
 
-    private fun PaddingValues.toEdgeInsets(density: Density, layoutDirection: LayoutDirection, margin: Dp): EdgeInsets =
+    private fun PaddingValues.toEdgeInsets(density: Density, layoutDirection: LayoutDirection): EdgeInsets =
         with(density) {
-            val marginPx = margin.toPx().toDouble()
             EdgeInsets(
-                calculateTopPadding().toPx() + marginPx,
-                calculateLeftPadding(layoutDirection).toPx() + marginPx,
-                calculateBottomPadding().toPx() + marginPx,
-                calculateRightPadding(layoutDirection).toPx() + marginPx,
+                calculateTopPadding().toPx().toDouble(),
+                calculateLeftPadding(layoutDirection).toPx().toDouble(),
+                calculateBottomPadding().toPx().toDouble(),
+                calculateRightPadding(layoutDirection).toPx().toDouble(),
             )
         }
 

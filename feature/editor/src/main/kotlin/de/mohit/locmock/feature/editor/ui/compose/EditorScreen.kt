@@ -5,13 +5,19 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -47,18 +53,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.withResumed
 import de.mohit.locmock.core.common.geo.GeoPoint
 import de.mohit.locmock.core.map.api.models.MapContentState
 import de.mohit.locmock.core.map.api.models.MapMarker
@@ -86,6 +96,15 @@ const val SAVE_INPUT_TEST_TAG = "editor_save_input"
 /** The distance of the map controls from the screen edge, the panel, and each other. */
 private val MAP_CONTROLS_MARGIN = 16.dp
 
+/** The width of the panel beside the map in landscape, without the space for system bars. */
+private val SIDE_PANEL_WIDTH = 420.dp
+
+/** The largest share of the screen width the panel beside the map takes. */
+private const val MAX_SIDE_PANEL_FRACTION = 0.5f
+
+/** The largest share of the screen height the panel below the map takes. */
+private const val MAX_BOTTOM_PANEL_FRACTION = 0.6f
+
 /**
  * The map editor bound to its ViewModel.
  *
@@ -108,9 +127,11 @@ fun EditorRoot(
     ),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
 
+    // A save can finish while the editor is not resumed; leaving then would be dropped.
     LaunchedEffect(uiState.isClosed) {
-        if (uiState.isClosed) onBack()
+        if (uiState.isClosed) lifecycle.withResumed { onBack() }
     }
 
     EditorScreen(
@@ -215,11 +236,11 @@ class EditorActions(
 
 /**
  * The map editor. The map fills the screen; long-pressing it places the start, the destination, and
- * further points, and tapping a marker removes its point. A panel at the bottom shows the route
- * summary or a hint, the playback settings unless the simulation is a static location, and the
- * start button, or the controls of the simulation while it runs. Buttons floating on the map above
- * the panel show the whole route and the device's current location. The map keeps its logo and
- * attribution visible above the panel through its content padding.
+ * further points, and tapping a marker removes its point. A panel below the map, or beside it in
+ * landscape, shows the route summary or a hint, the playback settings unless the simulation is a
+ * static location, and the start button, or the controls of the simulation while it runs. Buttons
+ * floating on the map show the whole route and the device's current location. The map keeps its
+ * logo and attribution clear of the panel and of messages through its ornament padding.
  *
  * Navigating back with unsaved changes asks whether to save or discard them.
  *
@@ -263,7 +284,18 @@ fun EditorScreen(state: EditorUiState, mapContent: MapContent, actions: EditorAc
         modifier = modifier,
         topBar = { EditorTopAppBar(state = state, actions = actions) },
     ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize()) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val layoutDirection = LocalLayoutDirection.current
+            val isReady = state.loadState == EditorLoadState.READY
+            val isSideBySide = maxWidth > maxHeight
+            val topInset = innerPadding.calculateTopPadding()
+            val bottomInset = innerPadding.calculateBottomPadding()
+            val startInset = innerPadding.calculateStartPadding(layoutDirection)
+            val sidePanelWidth = SIDE_PANEL_WIDTH.coerceAtMost(maxWidth * MAX_SIDE_PANEL_FRACTION) + startInset
+            // The area of the map that no panel or system bar covers.
+            val mapStart = if (isReady && isSideBySide) sidePanelWidth else 0.dp
+            val mapEnd = if (isSideBySide) innerPadding.calculateEndPadding(layoutDirection) else 0.dp
+            val mapBottom = if (isReady && !isSideBySide) panelHeight else bottomInset
             when (state.loadState) {
                 EditorLoadState.LOADING -> Box(
                     modifier = Modifier.fillMaxSize().padding(innerPadding),
@@ -282,7 +314,13 @@ fun EditorScreen(state: EditorUiState, mapContent: MapContent, actions: EditorAc
                         onLongPress = actions.onMapLongPress,
                         onMarkerClick = actions.onMarkerClick,
                         onCameraMove = actions.onCameraMove,
-                        contentPadding = PaddingValues(top = innerPadding.calculateTopPadding(), bottom = panelHeight),
+                        contentPadding = PaddingValues(start = mapStart, top = topInset, end = mapEnd, bottom = mapBottom),
+                        ornamentPadding = PaddingValues(
+                            start = mapStart,
+                            top = topInset,
+                            end = mapEnd,
+                            bottom = mapBottom + mapControlsLift,
+                        ),
                         modifier = Modifier.fillMaxSize(),
                     )
                     MapControls(
@@ -290,31 +328,43 @@ fun EditorScreen(state: EditorUiState, mapContent: MapContent, actions: EditorAc
                         actions = actions,
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
-                            .padding(end = MAP_CONTROLS_MARGIN, bottom = panelHeight + mapControlsLift + MAP_CONTROLS_MARGIN),
+                            .padding(end = mapEnd + MAP_CONTROLS_MARGIN, bottom = mapBottom + mapControlsLift + MAP_CONTROLS_MARGIN),
                     )
-                    EditorPanel(
-                        state = state,
-                        actions = actions,
-                        bottomPadding = innerPadding.calculateBottomPadding(),
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .onSizeChanged { size -> panelHeight = with(density) { size.height.toDp() } },
-                    )
+                    if (isSideBySide) {
+                        EditorPanel(
+                            state = state,
+                            actions = actions,
+                            insets = PaddingValues(start = startInset, bottom = bottomInset),
+                            shape = RectangleShape,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(top = topInset)
+                                .width(sidePanelWidth)
+                                .fillMaxHeight(),
+                        )
+                    } else {
+                        EditorPanel(
+                            state = state,
+                            actions = actions,
+                            insets = PaddingValues(bottom = bottomInset),
+                            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .heightIn(max = maxHeight * MAX_BOTTOM_PANEL_FRACTION)
+                                .onSizeChanged { size -> panelHeight = with(density) { size.height.toDp() } },
+                        )
+                    }
                 }
             }
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(
-                        bottom = if (state.loadState == EditorLoadState.READY) {
-                            panelHeight
-                        } else {
-                            innerPadding.calculateBottomPadding()
-                        },
-                    )
-                    .onSizeChanged { size -> snackbarHeight = with(density) { size.height.toDp() } },
-            )
+            Box(modifier = Modifier.fillMaxSize().padding(start = mapStart, end = mapEnd, bottom = mapBottom)) {
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .onSizeChanged { size -> snackbarHeight = with(density) { size.height.toDp() } },
+                )
+            }
         }
     }
 
@@ -412,23 +462,34 @@ private fun LoadError(loadState: EditorLoadState, onRetry: () -> Unit, modifier:
 }
 
 /**
- * The panel below the map: the route status, the playback settings, and the start or run controls.
+ * The panel of the editor: the route status, the playback settings, and the start or run controls.
+ * Its content scrolls if it does not fit.
  *
  * @param state The state of the editor.
  * @param actions The callbacks of the editor.
- * @param bottomPadding The space for the system bars below the panel.
- * @param modifier The modifier for the panel.
+ * @param insets The space for the system bars that the panel extends under.
+ * @param shape The shape of the panel.
+ * @param modifier The modifier for the panel, which sets its size and position.
  */
 @Composable
-private fun EditorPanel(state: EditorUiState, actions: EditorActions, bottomPadding: Dp, modifier: Modifier = Modifier) {
+private fun EditorPanel(
+    state: EditorUiState,
+    actions: EditorActions,
+    insets: PaddingValues,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        modifier = modifier,
+        shape = shape,
         tonalElevation = 3.dp,
         shadowElevation = 6.dp,
     ) {
         Column(
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + bottomPadding),
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(insets)
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             RouteStatus(state = state, actions = actions)
@@ -725,6 +786,7 @@ private object PreviewMapContent : MapContent {
         onMarkerClick: (MapMarker) -> Unit,
         onCameraMove: () -> Unit,
         contentPadding: PaddingValues,
+        ornamentPadding: PaddingValues,
         modifier: Modifier,
     ) {
         Box(modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant))
@@ -734,6 +796,21 @@ private object PreviewMapContent : MapContent {
 @Preview(showBackground = true)
 @Composable
 private fun EditorScreenRoutePreview() {
+    LocMockTheme {
+        EditorScreen(
+            state = EditorUiState(
+                hasSource = true,
+                route = EditorRouteState.Ready(RouteSummary(distanceMeters = 12_400.0, durationSeconds = 1_020.0)),
+            ),
+            mapContent = PreviewMapContent,
+            actions = EditorActions(),
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 800, heightDp = 380)
+@Composable
+private fun EditorScreenLandscapePreview() {
     LocMockTheme {
         EditorScreen(
             state = EditorUiState(

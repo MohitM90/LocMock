@@ -20,6 +20,10 @@ The map SHALL always show the attribution and logo required by the map provider'
 - **WHEN** any screen displays the map
 - **THEN** the provider's logo and attribution are visible
 
+#### Scenario: Message shown over the map
+- **WHEN** the editor shows a message at the bottom of the map
+- **THEN** the logo and attribution move above the message instead of being covered
+
 ### Requirement: Placing points by long-press
 Each long-press on the map SHALL add a point in sequence: the first sets the source, the second sets the target, and each further long-press makes the pressed location the new target while the previous target becomes the last waypoint.
 
@@ -84,6 +88,14 @@ When a saved simulation is opened, the map SHALL show its whole route: all place
 #### Scenario: Returning to the route overview
 - **WHEN** the user has moved the map and chooses to show the whole route
 - **THEN** the map shows all placed points and the computed route line again
+
+#### Scenario: Route computed after the user moved the map
+- **WHEN** the user moves the map of an opened saved simulation, or centers it on the current location, before its route is computed
+- **THEN** the computed route does not move the map
+
+#### Scenario: Landscape
+- **WHEN** the editor is shown in landscape
+- **THEN** the editor's panel sits beside the map instead of covering it, and the route overview fits the visible part of the map
 
 ### Requirement: Travel mode selection
 The editor SHALL let the user choose between driving and walking, and routes SHALL be computed for the selected mode.

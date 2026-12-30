@@ -28,10 +28,12 @@ fun interface MapContent {
      * @param onCameraMove Called when the user starts to move the camera with a gesture, e.g.
      * panning, zooming, rotating, or tilting the map. Camera moves by [CameraUpdate]s are not
      * reported.
-     * @param contentPadding The insets of the controls that overlay the map. The logo,
-     * attribution, and other ornaments are placed inside them so they are never covered, and
-     * [CameraUpdate]s keep the fitted points clear of them and center points in the area they
-     * leave visible.
+     * @param contentPadding The insets of the controls that permanently overlay the map.
+     * [CameraUpdate]s keep the fitted points clear of them and center points in the area they leave
+     * visible.
+     * @param ornamentPadding The insets of all controls that overlay the map, including temporary
+     * ones such as messages. The logo, attribution, and other ornaments are placed inside them so
+     * they are never covered.
      * @param modifier The modifier applied to the map.
      */
     @Composable
@@ -41,6 +43,7 @@ fun interface MapContent {
         onMarkerClick: (MapMarker) -> Unit,
         onCameraMove: () -> Unit,
         contentPadding: PaddingValues,
+        ornamentPadding: PaddingValues,
         modifier: Modifier,
     )
 }

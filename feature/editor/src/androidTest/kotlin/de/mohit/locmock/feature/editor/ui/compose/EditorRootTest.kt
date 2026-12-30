@@ -4,15 +4,18 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.mohit.locmock.core.common.geo.GeoPoint
 import de.mohit.locmock.core.map.api.models.MapContentState
@@ -34,6 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -101,15 +105,32 @@ class EditorRootTest {
         assertEquals(1, backCount)
     }
 
-    private fun setContent() {
+    @Test
+    fun shows_the_panel_beside_the_map_in_landscape() {
+        // Prepare
+        setContent(Modifier.size(width = 800.dp, height = 380.dp))
+
+        // Act
+        composeRule.onNodeWithText(LONG_PRESS).performClick()
+
+        // Assert
+        val startButton = composeRule.onNodeWithText(string(R.string.editor_start)).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val map = composeRule.onNodeWithText(LONG_PRESS).getUnclippedBoundsInRoot()
+        assertTrue(startButton.right < 600.dp)
+        assertTrue(map.left >= startButton.right)
+    }
+
+    private fun setContent(modifier: Modifier = Modifier) {
         composeRule.setContent {
-            EditorRoot(
-                simulationId = null,
-                mapContent = FakeMapContent,
-                onBack = { backCount++ },
-                onOpenTokenSettings = {},
-                viewModel = viewModel,
-            )
+            Box(modifier = modifier) {
+                EditorRoot(
+                    simulationId = null,
+                    mapContent = FakeMapContent,
+                    onBack = { backCount++ },
+                    onOpenTokenSettings = {},
+                    viewModel = viewModel,
+                )
+            }
         }
     }
 
@@ -124,6 +145,7 @@ class EditorRootTest {
             onMarkerClick: (MapMarker) -> Unit,
             onCameraMove: () -> Unit,
             contentPadding: PaddingValues,
+            ornamentPadding: PaddingValues,
             modifier: Modifier,
         ) {
             Box(modifier = modifier.padding(contentPadding)) {

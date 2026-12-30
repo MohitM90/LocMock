@@ -186,6 +186,36 @@ class EditorViewModelTest {
     }
 
     @Test
+    fun `a route computed after the user moved the map of the opened simulation does not move the camera`() = runTest(dispatcher) {
+        // Prepare
+        sut = createViewModel(SAVED_ID)
+        collectState()
+        val initialUpdate = sut.uiState.value.mapState.cameraUpdate
+
+        // Act
+        sut.onCameraMove()
+        advanceUntilIdle()
+
+        // Assert
+        assertEquals(initialUpdate, sut.uiState.value.mapState.cameraUpdate)
+    }
+
+    @Test
+    fun `a route computed after centering on the current location does not move the camera`() = runTest(dispatcher) {
+        // Prepare
+        coEvery { deviceLocationRepositoryMock.currentLocation() } returns Result.success(D)
+        sut = createViewModel(SAVED_ID)
+        collectState()
+
+        // Act
+        sut.onMyLocationClick()
+        advanceUntilIdle()
+
+        // Assert
+        assertEquals(CameraTarget.Center(D, CURRENT_LOCATION_ZOOM), sut.uiState.value.mapState.cameraUpdate?.target)
+    }
+
+    @Test
     fun `the route overview fits the camera to the points and the computed route`() = runTest(dispatcher) {
         // Prepare
         collectState()
